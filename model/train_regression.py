@@ -1,259 +1,177 @@
-#!/usr/bin/env python3
-"""Train RSSI -> (x,y) regression from RF Localization MVP CSV.
-
-Does NOT pretend one recording session is an independent test set.
-Reports held-out-Zone cross-validation when only one session exists.
-Once there are >=2 independent sessions, evaluates held-out sessions instead.
-
-Zone IDs currently use a 15-column *legacy* layout; do not renumber them.
-"""
+"""Full retraining of three MLPs on one reproducible, group-disjoint split."""
 import argparse
-import csv
+from datetime import datetime, timezone
 import json
-import os
-import math
+import re
 from pathlib import Path
-from dotenv import load_dotenv
-
-ROOT = Path(__file__).resolve().parent.parent
-load_dotenv(ROOT / ".env")
 
 import joblib
 import numpy as np
-from sklearn.ensemble import ExtraTreesRegressor, RandomForestRegressor
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.model_selection import GroupShuffleSplit
-from sklearn.neighbors import KNeighborsRegressor
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.compose import TransformedTargetRegressor
 
-RSSI_COLUMNS = ["ESP01 - RSSI", "ESP02 - RSSI", "ESP03 - RSSI", "ESP04 - RSSI"]
-FEATURE_NAMES = (
-    [f"{n}_median" for n in ("esp01", "esp02", "esp03", "esp04")]
-    + [f"{n}_std" for n in ("esp01", "esp02", "esp03", "esp04")]
-    + [f"{n}_observed_ratio" for n in ("esp01", "esp02", "esp03", "esp04")]
-)
+from feature_extraction import feature_names, window_features
+from prepare_dataset import ROOT, read_csv, write_csv
 
 
-def zone_center(zone: str, grid_columns=15, cell_width=0.30, cell_length=0.30,
-                room_width=4.30, room_length=4.20):
-    """Map existing Z1.. numbering to cell centers (not ESP anchor coordinates)."""
-    if not zone.startswith("Z") or not zone[1:].isdigit():
-        raise ValueError(f"Invalid Zone: {zone!r}")
-    idx = int(zone[1:]) - 1
-    col, row = idx % grid_columns, idx // grid_columns
-    x, y = (col + 0.5) * cell_width, (row + 0.5) * cell_length
-    if x > room_width + 1e-7 or y > room_length + 1e-7:
-        raise ValueError(f"Zone {zone} => center ({x:.2f},{y:.2f}) m outside room. "
-                         "Check geometry/legacy Zone mapping before training.")
-    return x, y
+def sample_id(row):
+    return json.dumps([row["dataset_id"], row["session"], row["run_id"], row["timestamp_ms"]])
 
 
-def load_csv(path):
-    segments = []
-    current = None
-    observed_counts = []
-    with open(path, "r", encoding="utf-8-sig", newline="") as fh:
-        rdr = csv.DictReader(fh)
-        need = {"session", "Zone", *RSSI_COLUMNS}
-        missing = need.difference(rdr.fieldnames or [])
-        if missing:
-            raise ValueError(f"CSV missing required columns: {sorted(missing)}")
-        for row in rdr:
-            key = (row["session"].strip(), row["Zone"].strip())
-            if current is None or key != current["key"]:
-                current = {"key": key, "rows": []}
-                segments.append(current)
-            vals = []
-            for col in RSSI_COLUMNS:
-                v = row[col].strip()
-                vals.append(float(v) if v and v.lower() not in ("null", "nan", "na") else np.nan)
-            current["rows"].append(vals)
-            observed_counts.append(sum(np.isfinite(vals)))
-    nonempty = [count for count in observed_counts if count]
-    if nonempty and max(nonempty) == 1:
-        raise ValueError(
-            "This CSV contains individual raw ESP32 frames, not synchronized vectors. "
-            "Prepare a separate vector dataset explicitly before training; do not modify the raw CSV."
-        )
-    return segments
+def group_id(row, mode):
+    if mode == "group_by_run":
+        return json.dumps([row["dataset_id"], row["session"], row["run_id"]])
+    if mode == "group_by_zone":
+        return json.dumps([row["room_id"], row["Zone"]])
+    if mode == "leave_one_room_out":
+        return row["room_id"]
+    raise ValueError("Unknown split mode")
 
 
-def window_features(rows):
-    """Feature vector from consecutive observations of one device at one location.
-
-    Do not make up missing RSSI (missing values are imputed by the model pipeline).
-    Require at least 3 of 4 ESPs observed in the window.
-    """
-    a = np.asarray(rows, dtype=float)
-    if a.ndim != 2 or a.shape[1] != 4:
-        raise ValueError("Expect a list of [ESP01, ESP02, ESP03, ESP04] vectors")
-    observed = np.isfinite(a)
-    if np.count_nonzero(observed.any(axis=0)) < 3:
-        return None
-    med, std = [], []
-    for j in range(4):
-        v = a[observed[:, j], j]
-        med.append(float(np.median(v)) if len(v) else np.nan)
-        std.append(float(np.std(v)) if len(v) else np.nan)
-    return np.asarray(med + std + observed.mean(axis=0).tolist(), dtype=float)
-
-
-def build_windows(segments, window_size=5, grid_columns=15, cell_width=.3,
-                  cell_length=.3, room_width=4.3, room_length=4.2):
-    xs, ys, zones, sessions = [], [], [], []
-    rejected = 0
-    for segment in segments:
-        session, run_label = segment["key"]
-        zone = run_label.split("_run", 1)[0]
-        xy = zone_center(zone, grid_columns, cell_width, cell_length, room_width, room_length)
-        rows = segment["rows"]
-        for start in range(0, len(rows) - window_size + 1, window_size):
-            feats = window_features(rows[start:start + window_size])
-            if feats is None:
-                rejected += 1
-                continue
-            xs.append(feats)
-            ys.append(xy)
-            zones.append(zone)
-            sessions.append(session)
-    if not xs:
-        raise ValueError("No valid RSSI windows available")
-    return (np.asarray(xs, dtype=float), np.asarray(ys, dtype=float),
-            np.asarray(zones), np.asarray(sessions), rejected)
-
-
-def estimator(name, seed=42):
-    if name == "kNN":
-        return make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
-                             KNeighborsRegressor(n_neighbors=5, weights="distance"))
-    if name == "ExtraTrees":
-        return make_pipeline(SimpleImputer(strategy="median"),
-            ExtraTreesRegressor(n_estimators=180, min_samples_leaf=2, max_features=1.0,
-                                random_state=seed, n_jobs=-1))
-    if name == "RandomForest":
-        return make_pipeline(SimpleImputer(strategy="median"),
-            RandomForestRegressor(n_estimators=180, min_samples_leaf=2,
-                                  random_state=seed, n_jobs=-1))
-    if name == "MLP":
-        reg = make_pipeline(SimpleImputer(strategy="median"), StandardScaler(),
-            MLPRegressor(hidden_layer_sizes=(64, 32), activation="relu",
-                         solver="adam", alpha=2.0, learning_rate_init=.001,
-                         early_stopping=True, n_iter_no_change=20,
-                         max_iter=450, random_state=seed))
-        return TransformedTargetRegressor(regressor=reg, transformer=StandardScaler())
-    raise ValueError(name)
-
-
-def metrics(actual, pred, cell_w=.3, cell_h=.3):
-    e = np.linalg.norm(pred - actual, axis=1)
-    # Exact-cell rate uses current 15-column legacy cell layout, for context only.
-    c_true = np.floor(actual / np.array([cell_w,cell_h])).astype(int)
-    c_pred = np.floor(np.maximum(pred,0) / np.array([cell_w,cell_h])).astype(int)
-    return {
-        "n": int(len(e)),
-        "MDE_m": round(float(e.mean()), 4),
-        "median_error_m": round(float(np.median(e)), 4),
-        "p90_error_m": round(float(np.percentile(e,90)), 4),
-        "within_0_3m_pct": round(float(np.mean(e <= .30)*100),2),
-        "within_0_6m_pct": round(float(np.mean(e <= .60)*100),2),
-        "within_1_0m_pct": round(float(np.mean(e <= 1.00)*100),2),
-        "exact_cell_pct": round(float(np.mean(np.all(c_true == c_pred,axis=1))*100),2),
-    }
-
-
-def run(args):
-    segments = load_csv(args.csv)
-    X, y, zone, session, rejected = build_windows(
-        segments, args.window, args.grid_columns, args.cell_width,
-        args.cell_length, args.room_width, args.room_length)
-    print(f"Valid windows: {len(X)}; zones: {len(np.unique(zone))}; "
-          f"sessions: {len(np.unique(session))}; rejected: {rejected}")
-    unique_sessions = list(dict.fromkeys(session.tolist()))
-    if len(unique_sessions) >= 2:
-        test_session = args.test_session or unique_sessions[-1]
-        if test_session not in unique_sessions:
-            raise ValueError(f"--test-session {test_session!r} not present in CSV")
-        # Critical: a small new measurement run should be TESTED, not used
-        # as the only training set (GroupShuffleSplit could reverse this).
-        fixed_split = (np.flatnonzero(session != test_session),
-                       np.flatnonzero(session == test_session))
-        if len(fixed_split[0]) < 20 or len(fixed_split[1]) < 5:
-            raise ValueError("Too few train/test windows for session holdout")
-        split_kind = f"held-out independent session: {test_session}"
-        seeds = [42]
+def split_rows(rows, options):
+    train_ratio, test_ratio = options["train_ratio"], options["test_ratio"]
+    if not np.isclose(train_ratio + test_ratio, 1) or not 0 < test_ratio < 1:
+        raise ValueError("Train/test ratios must be positive and sum to one")
+    groups = np.array([group_id(row, options["mode"]) for row in rows])
+    manifest_path = ROOT / options["manifest"]
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text())
+        if manifest["options"] != options:
+            raise ValueError("Split options changed. Use a new manifest path for a new experiment.")
+        current = {sample_id(row): row for row in rows}
+        for key, saved in manifest["test_samples"].items():
+            if key not in current or current[key] != saved:
+                raise ValueError("Frozen test sample changed/missing; do not silently replace the independent test")
+        test_groups = set(manifest["test_groups"])
+        test = np.array([i for i, group in enumerate(groups) if group in test_groups])
+        train = np.array([i for i, group in enumerate(groups) if group not in test_groups])
     else:
-        groups = zone
-        fixed_split = None
-        split_kind = "held-out Zone (NOT an independent new-session test)"
-        seeds = [42, 2026, 2027]
-    print("Split:", split_kind)
-    models = ["kNN", "ExtraTrees", "RandomForest", "MLP"]
-    results = {name: [] for name in models}
-    for seed in seeds:
-        if fixed_split is not None:
-            tr, te = fixed_split
+        if options["mode"] == "leave_one_room_out":
+            test = np.flatnonzero(groups == options["test_room"])
+            train = np.flatnonzero(groups != options["test_room"])
         else:
-            splitter = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=seed)
-            tr, te = next(splitter.split(X, y, groups))
-        print(f"  seed {seed}: train={len(tr)}, test={len(te)}, "
-              f"test-zones={len(np.unique(zone[te]))}")
-        for name in models:
-            model = estimator(name, seed)
-            model.fit(X[tr], y[tr])
-            pred = np.asarray(model.predict(X[te])).reshape(-1, 2)
-            score = metrics(y[te], pred, args.cell_width,args.cell_length)
-            results[name].append(score)
-            print(f"    {name:<12} MDE={score['MDE_m']:.3f} m "
-                  f"median={score['median_error_m']:.3f} m "
-                  f"p90={score['p90_error_m']:.3f} m")
-    ranking = sorted(models, key=lambda name: np.mean([r["MDE_m"] for r in results[name]]))
-    best = ranking[0]
-    final_model = estimator(best, 42)
-    final_model.fit(X, y)
-    out = Path(args.output)
-    out.mkdir(parents=True, exist_ok=True)
-    model_data = {
-        "model":final_model, "model_type":best, "window_size":args.window,
-        "feature_names":FEATURE_NAMES,
-        "grid_columns":args.grid_columns, "cell_width":args.cell_width,
-        "cell_length":args.cell_length, "room_width":args.room_width,
-        "room_length":args.room_length,
-        "allowed_zones":sorted(set(zone), key=lambda k:int(k[1:])),
-    }
-    joblib.dump(model_data, out/"model.joblib",compress=3)
-    summary = {
-        "dataset_path":str(Path(args.csv).name),
-        "rows":sum(len(s["rows"]) for s in segments),
-        "windows":len(X),"zones":int(len(np.unique(zone))),
-        "sessions":sorted(set(session)),"rejected_windows":rejected,
-        "evaluation_type":split_kind,
-        "caution": ("With one session, Zone holdout only estimates interpolation to unseen "
-                    "cells and does NOT measure future-session accuracy. With multiple "
-                    "sessions, the evaluation holds out an entire independent session. "
-                    "The exported deployment model is subsequently retrained on all data."),
-        "window_size":args.window,
-        "best_by_zone_holdout_MDE":best,
-        "scores_by_model":results,
-        "average_MDE_m":{k:round(float(np.mean([v['MDE_m'] for v in vals])),4) for k,vals in results.items()},
-    }
-    (out/"metrics.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(f"Selected model: {best}; saved: {out/'model.joblib'}")
-    print("WARNING: Final model fitted on all data, no independent test yet.")
+            splitter = GroupShuffleSplit(n_splits=1, test_size=test_ratio,
+                                         random_state=options["random_seed"])
+            train, test = next(splitter.split(rows, groups=groups))
+        manifest = {"options": options, "test_groups": sorted(set(groups[test])),
+                    "test_samples": {sample_id(rows[i]): rows[i] for i in test}}
+    if not len(train) or not len(test):
+        raise ValueError("Split requires nonempty train and test groups")
+    # New data from a frozen held-out group is also held out, never moved into training.
+    manifest["test_samples"] = {sample_id(rows[i]): rows[i] for i in test}
+    manifest["train_runs"] = sorted({group_id(rows[i], "group_by_run") for i in train})
+    manifest["test_runs"] = sorted({group_id(rows[i], "group_by_run") for i in test})
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return train, test, manifest
+
+
+def metrics(rows, prediction):
+    actual = np.array([[float(row["true_x_m"]), float(row["true_y_m"])] for row in rows])
+    errors = np.linalg.norm(prediction - actual, axis=1)
+    inside = [(float(row["table_x_min_m"]) <= x <= float(row["table_x_max_m"]) and
+               float(row["table_y_min_m"]) <= y <= float(row["table_y_max_m"]))
+              for row, (x, y) in zip(rows, prediction)]
+    return {"MDE_m": float(errors.mean()), "median_error_m": float(np.median(errors)),
+            "RMSE_position_m": float(np.sqrt(np.mean(errors ** 2))),
+            "p90_error_m": float(np.percentile(errors, 90)),
+            "inside_table_pct": float(np.mean(inside) * 100)}
+
+
+def train(config_path, prepared=None, output=None):
+    config = json.loads(Path(config_path).read_text(encoding="utf-8"))
+    source = Path(prepared or ROOT / config["prepared_dir"])
+    destination = Path(output or ROOT / config["output_dir"])
+    tables = {size: list(read_csv(source / f"features_{size}.csv")) for size in (4, 8, 12)}
+    rows = tables[12]
+    if not rows:
+        raise ValueError("No features. Run prepare_dataset.py and resolve Ground Truth issues first.")
+    for size in (4, 8):
+        if [sample_id(row) for row in tables[size]] != [sample_id(row) for row in rows]:
+            raise ValueError("Feature files do not contain the same ordered samples")
+    preparation = json.loads((source / "preparation_report.json").read_text(encoding="utf-8"))
+    if preparation["config"] != config:
+        raise ValueError("Dataset config changed after preprocessing; run prepare_dataset.py again")
+    tr, te, manifest = split_rows(rows, config["split"])
+    destination.mkdir(parents=True, exist_ok=True)
+    previous = [int(match[1]) for path in destination.glob("model_v*")
+                if (match := re.match(r"model_v(\d+)(?:_|\.)", path.name))]
+    version = max(previous, default=0) + 1
+    prefix = f"model_v{version}"
+    experiment = config["experiment"]
+    scores, bundles = [], {}
+    y = np.array([[float(row["true_x_m"]), float(row["true_y_m"])] for row in rows])
+    for size in (4, 8, 12):
+        names = feature_names(size)
+        x = np.array([[float(row[name]) if row[name] not in ("NULL", "") else np.nan
+                       for name in names] for row in tables[size]])
+        if not np.isfinite(x[tr]).any():
+            raise ValueError("Training contains no observed RSSI")
+        model = TransformedTargetRegressor(
+            regressor=make_pipeline(SimpleImputer(strategy="median", keep_empty_features=True),
+                                    StandardScaler(), MLPRegressor(
+                                        hidden_layer_sizes=(64, 32), activation="relu", solver="adam",
+                                        alpha=2, max_iter=450, random_state=config["split"]["random_seed"],
+                                        early_stopping=False)),
+            transformer=StandardScaler(),
+        )
+        model.fit(x[tr], y[tr])
+        prediction = model.predict(x[te])
+        score = {"features": size, "train_samples": len(tr), "test_samples": len(te),
+                 **metrics([rows[i] for i in te], prediction)}
+        scores.append(score)
+        bundle = {"model": model, "model_type": "MLP", "feature_count": size,
+                  "feature_names": names, "window_size": config["window_size"],
+                  "room_width": experiment["room_width_m"], "room_length": experiment["room_length_m"],
+                  "cell_width": experiment["cell_width_m"], "cell_length": experiment["cell_length_m"],
+                  "grid_columns": round(experiment["room_width_m"] / experiment["cell_width_m"]),
+                  "allowed_zones": sorted({row["Zone"] for row in rows}),
+                  "ground_truth_mapping": list(read_csv(source / "ground_truth_mapping.csv")),
+                  "config": config, "split": manifest, "metrics": score,
+                  "preparation": preparation,
+                  "created_utc": datetime.now(timezone.utc).isoformat(),
+                  "label_semantics": "Excel geometric table center; phone position within table unknown"}
+        bundles[size] = bundle
+        joblib.dump(bundle, destination / f"{prefix}_features{size}.joblib", compress=3)
+        write_csv(destination / f"{prefix}_predictions{size}.csv",
+                  ["dataset_id", "run_id", "timestamp_ms", "true_x_m", "true_y_m", "pred_x_m", "pred_y_m"],
+                  [{**rows[i], "pred_x_m": xy[0], "pred_y_m": xy[1]} for i, xy in zip(te, prediction)])
+        print(json.dumps(score))
+    best = min(scores, key=lambda score: score["MDE_m"])["features"]
+    joblib.dump(bundles[best], destination / f"{prefix}.joblib", compress=3)
+    summary = {"selected_features": best, "scores": scores, "split": manifest, "config": config,
+               "caution": "Selection uses this held-out set. Confirm performance on another independent session; test rows were never used for fitting."}
+    (destination / f"{prefix}_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    write_csv(destination / f"{prefix}_comparison.csv", list(scores[0]), scores)
+    write_csv(destination / f"{prefix}_split.csv", ["sample_id", "dataset_id", "run_id", "partition"],
+              [{"sample_id": sample_id(row), "dataset_id": row["dataset_id"],
+                "run_id": row["run_id"], "partition": "test" if i in set(te) else "train"}
+               for i, row in enumerate(rows)])
+    training_report = {"train_samples": len(tr), "test_samples": len(te),
+                       "train_runs": manifest["train_runs"], "test_runs": manifest["test_runs"],
+                       "comparison": scores, "model": prefix}
+    (source / "training_report.json").write_text(json.dumps(training_report, indent=2), encoding="utf-8")
+    quality_rows = list(read_csv(source / "quality_report.csv"))
+    for item in quality_rows:
+        item["train_samples"] = sum(rows[i]["dataset_id"] == item["dataset_id"] for i in tr)
+        item["test_samples"] = sum(rows[i]["dataset_id"] == item["dataset_id"] for i in te)
+        for partition, indices in (("train", tr), ("test", te)):
+            item[f"{partition}_runs"] = json.dumps(sorted({rows[i]["run_id"] for i in indices
+                                                           if rows[i]["dataset_id"] == item["dataset_id"]}))
+    if quality_rows:
+        write_csv(source / "quality_report.csv", list(quality_rows[0]), quality_rows)
+    print(f"Saved {destination / (prefix + '.joblib')}; change AI_MODEL_PATH explicitly to select it.")
     return summary
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--csv",default=str(ROOT / os.getenv("AI_DATASET_PATH", "model/dataset-vectors.csv")))
-    ap.add_argument("--output",default=str((ROOT / os.getenv("AI_MODEL_PATH", "model/output/model.joblib")).parent))
-    ap.add_argument("--window",type=int,default=int(os.getenv("AI_WINDOW_SIZE", "10")))
-    ap.add_argument("--test-session",default=None,help="Explicit independent session ID to hold out (default last in CSV)")
-    ap.add_argument("--grid-columns",type=int,default=math.ceil(float(os.getenv("ROOM_WIDTH_M", "4.3")) / float(os.getenv("GRID_CELL_WIDTH_M", "0.3")) - 1e-9))
-    ap.add_argument("--cell-width",type=float,default=float(os.getenv("GRID_CELL_WIDTH_M", "0.3")))
-    ap.add_argument("--cell-length",type=float,default=float(os.getenv("GRID_CELL_LENGTH_M", "0.3")))
-    ap.add_argument("--room-width",type=float,default=float(os.getenv("ROOM_WIDTH_M", "4.3")))
-    ap.add_argument("--room-length",type=float,default=float(os.getenv("ROOM_LENGTH_M", "4.2")))
-    run(ap.parse_args())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default=str(Path(__file__).with_name("datasets_config.json")))
+    parser.add_argument("--prepared")
+    parser.add_argument("--output")
+    args = parser.parse_args()
+    train(args.config, args.prepared, args.output)

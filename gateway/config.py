@@ -76,8 +76,13 @@ class Settings:
     node_offline_timeout_ms: int = int(os.getenv("NODE_OFFLINE_TIMEOUT_MS", "3500"))
 
     max_ws_clients: int = int(os.getenv("MAX_WS_CLIENTS", "64"))
+    esp_positions: dict = None
 
     def __post_init__(self) -> None:
+        if self.esp_positions is None:
+            positions = {node: (float(os.getenv(f"{node}_X_M", "0")),
+                                float(os.getenv(f"{node}_Y_M", "0"))) for node in EXPECTED_NODE_IDS}
+            object.__setattr__(self, "esp_positions", positions)
         if self.position_filter_mode not in {"ema", "off"}:
             raise ValueError("POSITION_FILTER_MODE must be ema or off")
         if not 0 < self.position_ema_alpha <= 1:

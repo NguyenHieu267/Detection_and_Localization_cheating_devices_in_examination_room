@@ -1,0 +1,122 @@
+{
+  "experiment": {
+    "room_width_m": 9,
+    "room_length_m": 9,
+    "cell_width_m": 0.6,
+    "cell_length_m": 0.6,
+    "table_width_m": 0.6,
+    "table_length_m": 1.2,
+    "table_height_m": 0.74,
+    "esp_height_m": 1.55,
+    "phone": "Oppo A58",
+    "origin": "Excel top-left; X right; Y down; metres"
+  },
+  "exclude_partial": true,
+  "window_size": 10,
+  "prepared_dir": "model/prepared",
+  "output_dir": "model/output",
+  "split": {
+    "mode": "group_by_run",
+    "train_ratio": 0.8,
+    "test_ratio": 0.2,
+    "random_seed": 42,
+    "test_room": "302",
+    "manifest": "model/split_manifest.json"
+  },
+  "excluded_runs": [
+    {
+      "dataset_id": "401_02",
+      "run_label": "Z18_run01",
+      "reason": "ESP32 disconnected during measurement"
+    }
+  ],
+  "datasets": [
+    {
+      "dataset_id": "401_01",
+      "room_id": "401",
+      "enabled": true,
+      "raw": "database/401c4.csv",
+      "runs": "database/401c4_runs.csv",
+      "ground_truth": "database/Ground truth - 401 (1).xlsx",
+      "default_orientation": "horizontal",
+      "zone_orientations": {},
+      "esp_positions": {
+        "ESP01": [
+          9,
+          9
+        ],
+        "ESP02": [
+          0,
+          9
+        ],
+        "ESP03": [
+          9,
+          0
+        ],
+        "ESP04": [
+          0,
+          0
+        ]
+      },
+      "positions_confirmed": false
+    },
+    {
+      "dataset_id": "401_02",
+      "room_id": "401",
+      "enabled": true,
+      "raw": "database/401c4_02.csv",
+      "runs": "database/401c4_02_runs.csv",
+      "ground_truth": "database/Ground truth - 401 (2).xlsx",
+      "default_orientation": "horizontal",
+      "zone_orientations": {},
+      "esp_positions": {
+        "ESP01": [
+          9,
+          9
+        ],
+        "ESP02": [
+          0,
+          9
+        ],
+        "ESP03": [
+          9,
+          0
+        ],
+        "ESP04": [
+          0,
+          0
+        ]
+      },
+      "positions_confirmed": false
+    },
+    {
+      "dataset_id": "302_02",
+      "room_id": "302",
+      "enabled": true,
+      "raw": "database/302c4_02.csv",
+      "runs": "database/302c4_02_runs.csv",
+      "ground_truth": "database/Ground truth - 302.xlsx",
+      "default_orientation": "horizontal",
+      "zone_orientations": {},
+      "esp_positions": {
+        "ESP01": [
+          9,
+          9
+        ],
+        "ESP02": [
+          0,
+          9
+        ],
+        "ESP03": [
+          9,
+          0
+        ],
+        "ESP04": [
+          0,
+          0
+        ]
+      },
+      "positions_confirmed": false
+    }
+  ]
+}

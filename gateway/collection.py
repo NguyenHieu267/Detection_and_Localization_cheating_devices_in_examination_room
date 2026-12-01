@@ -99,15 +99,10 @@ class DatasetCollection:
         return {
             "width_m": settings.room_width_m,
             "length_m": settings.room_length_m,
-            "origin": "ESP01 top-left; X right, Y down; units metres",
+            "origin": "Room top-left; X right, Y down; units metres",
             "cell_width_m": settings.grid_cell_width_m,
             "cell_length_m": settings.grid_cell_length_m,
-            "nodes": {
-                "ESP01": [0, 0],
-                "ESP02": [settings.room_width_m, 0],
-                "ESP03": [0, settings.room_length_m],
-                "ESP04": [settings.room_width_m, settings.room_length_m],
-            },
+            "nodes": settings.esp_positions,
         }
 
     def ensure_idle(self):

@@ -1,0 +1,2472 @@
+{
+  "datasets": [
+    {
+      "dataset_id": "401_01",
+      "room_id": "401",
+      "issues": [
+        "ESP positions in config are provisional; confirm physical installation. Legacy runs retain their original snapshots."
+      ],
+      "runs": 31,
+      "completed": 27,
+      "partial": 4,
+      "recorded_run_geometry": {
+        "morning:Z1_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z2_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z3_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z4_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z4_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z5_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z6_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z7_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z8_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z9_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z9_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z10_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z11_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z12_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z13_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z14_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z14_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z15_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z16_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z17_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z18_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z19_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z20_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z21_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z22_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z23_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z24_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z25_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z25_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z1_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z1_run03": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        }
+      },
+      "input_sha256": {
+        "raw": "1b76eea1305524ffa32c95bd428eb76d73c4ef80251988a5398b13de2b14eea0",
+        "runs": "5f6bea6d54c9f280b5cc2ce339d2abac8d703f62a04c6e9e266f3eec28137bdc",
+        "ground_truth": "b3ed8ab6ce486b85091c03de2edd4312354db129c98773e65914ba9f73f3e960"
+      },
+      "missing_files": [],
+      "valid_gt_zones": 25,
+      "missing_gt_zones": [],
+      "raw_rows": 66245,
+      "zones": 25,
+      "accepted_runs": 27,
+      "invalid_rows": 0,
+      "vectors": 837,
+      "missing_ratio": {
+        "ESP01 - RSSI": 0.009557945041816009,
+        "ESP02 - RSSI": 0.009557945041816009,
+        "ESP03 - RSSI": 0.011947431302270013,
+        "ESP04 - RSSI": 0.011947431302270013
+      },
+      "feature_samples": 81
+    },
+    {
+      "dataset_id": "401_02",
+      "room_id": "401",
+      "issues": [
+        "ESP positions in config are provisional; confirm physical installation. Legacy runs retain their original snapshots."
+      ],
+      "runs": 30,
+      "completed": 28,
+      "partial": 2,
+      "recorded_run_geometry": {
+        "morning:Z1_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z2_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z3_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z4_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z5_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z5_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z6_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z7_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z7_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z8_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z9_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z10_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z11_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z11_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z12_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z13_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z14_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z15_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z16_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z17_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z18_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z18_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z19_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z20_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z21_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z22_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z23_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z24_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z25_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z1_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        }
+      },
+      "input_sha256": {
+        "raw": "3dfbb15d80ae88742fe033ae1c2e9a17735f4768ebbf84a2d6c0aacf29813e64",
+        "runs": "590ec9d95a07a083547f4dbdd4e3befdc5121dd7b84cf499b1d368872e68681e",
+        "ground_truth": "55744ddd362b2a41e5b2b2a5d1ec0ee60a4354457b3a9bf667837099a431e607"
+      },
+      "missing_files": [],
+      "valid_gt_zones": 25,
+      "missing_gt_zones": [],
+      "raw_rows": 51418,
+      "zones": 25,
+      "accepted_runs": 27,
+      "invalid_rows": 0,
+      "vectors": 837,
+      "missing_ratio": {
+        "ESP01 - RSSI": 0.02031063321385902,
+        "ESP02 - RSSI": 0.022700119474313024,
+        "ESP03 - RSSI": 0.022700119474313024,
+        "ESP04 - RSSI": 0.022700119474313024
+      },
+      "feature_samples": 81
+    },
+    {
+      "dataset_id": "302_02",
+      "room_id": "302",
+      "issues": [
+        "ESP positions in config are provisional; confirm physical installation. Legacy runs retain their original snapshots."
+      ],
+      "runs": 27,
+      "completed": 27,
+      "partial": 0,
+      "recorded_run_geometry": {
+        "morning:Z1_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z2_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z3_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z3_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z4_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z5_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z6_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z7_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z8_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z9_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z10_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z11_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z12_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z13_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z14_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z15_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z16_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z17_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z18_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z19_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z20_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z21_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z22_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z23_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z24_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z25_run01": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        },
+        "morning:Z1_run02": {
+          "width_m": 9.0,
+          "length_m": 9.0,
+          "origin": "ESP01 top-left; X right, Y down; units metres",
+          "cell_width_m": 0.6,
+          "cell_length_m": 0.6,
+          "nodes": {
+            "ESP01": [
+              0,
+              0
+            ],
+            "ESP02": [
+              9.0,
+              0
+            ],
+            "ESP03": [
+              0,
+              9.0
+            ],
+            "ESP04": [
+              9.0,
+              9.0
+            ]
+          }
+        }
+      },
+      "input_sha256": {
+        "raw": "d6b3a1714f0a53118bf0fdd4e12ec474c241aaf6714a23b0cfd99d88b06705ce",
+        "runs": "26a0e61e4b2cf46369c17cc9e9ef41f4886caf6037b2e1ac42f4fdbaf02a9df9",
+        "ground_truth": "ecbe6263c2d63170bcbe8cecf84d7b8687ca61d00aee42fb743589dca6755b52"
+      },
+      "missing_files": [],
+      "valid_gt_zones": 25,
+      "missing_gt_zones": [],
+      "raw_rows": 44396,
+      "zones": 25,
+      "accepted_runs": 27,
+      "invalid_rows": 0,
+      "vectors": 837,
+      "missing_ratio": {
+        "ESP01 - RSSI": 0.009557945041816009,
+        "ESP02 - RSSI": 0.009557945041816009,
+        "ESP03 - RSSI": 0.011947431302270013,
+        "ESP04 - RSSI": 0.016726403823178016
+      },
+      "feature_samples": 81
+    }
+  ],
+  "excluded_runs": [
+    {
+      "dataset_id": "401_01",
+      "session": "morning",
+      "run_label": "Z4_run01",
+      "reason": "Partial"
+    },
+    {
+      "dataset_id": "401_01",
+      "session": "morning",
+      "run_label": "Z9_run01",
+      "reason": "Partial"
+    },
+    {
+      "dataset_id": "401_01",
+      "session": "morning",
+      "run_label": "Z14_run01",
+      "reason": "Partial"
+    },
+    {
+      "dataset_id": "401_01",
+      "session": "morning",
+      "run_label": "Z25_run01",
+      "reason": "Partial"
+    },
+    {
+      "dataset_id": "401_02",
+      "session": "morning",
+      "run_label": "Z5_run01",
+      "reason": "Partial"
+    },
+    {
+      "dataset_id": "401_02",
+      "session": "morning",
+      "run_label": "Z7_run01",
+      "reason": "Partial"
+    },
+    {
+      "dataset_id": "401_02",
+      "session": "morning",
+      "run_label": "Z18_run01",
+      "reason": "ESP32 disconnected during measurement"
+    }
+  ],
+  "feature_counts": {
+    "4": 243,
+    "8": 243,
+    "12": 243
+  },
+  "config": {
+    "experiment": {
+      "room_width_m": 9,
+      "room_length_m": 9,
+      "cell_width_m": 0.6,
+      "cell_length_m": 0.6,
+      "table_width_m": 0.6,
+      "table_length_m": 1.2,
+      "table_height_m": 0.74,
+      "esp_height_m": 1.55,
+      "phone": "Oppo A58",
+      "origin": "Excel top-left; X right; Y down; metres"
+    },
+    "exclude_partial": true,
+    "window_size": 10,
+    "prepared_dir": "model/prepared",
+    "output_dir": "model/output",
+    "split": {
+      "mode": "group_by_run",
+      "train_ratio": 0.8,
+      "test_ratio": 0.2,
+      "random_seed": 42,
+      "test_room": "302",
+      "manifest": "model/split_manifest.json"
+    },
+    "excluded_runs": [
+      {
+        "dataset_id": "401_02",
+        "run_label": "Z18_run01",
+        "reason": "ESP32 disconnected during measurement"
+      }
+    ],
+    "datasets": [
+      {
+        "dataset_id": "401_01",
+        "room_id": "401",
+        "enabled": true,
+        "raw": "database/401c4.csv",
+        "runs": "database/401c4_runs.csv",
+        "ground_truth": "database/Ground truth - 401 (1).xlsx",
+        "default_orientation": "horizontal",
+        "zone_orientations": {},
+        "esp_positions": {
+          "ESP01": [
+            9,
+            9
+          ],
+          "ESP02": [
+            0,
+            9
+          ],
+          "ESP03": [
+            9,
+            0
+          ],
+          "ESP04": [
+            0,
+            0
+          ]
+        },
+        "positions_confirmed": false
+      },
+      {
+        "dataset_id": "401_02",
+        "room_id": "401",
+        "enabled": true,
+        "raw": "database/401c4_02.csv",
+        "runs": "database/401c4_02_runs.csv",
+        "ground_truth": "database/Ground truth - 401 (2).xlsx",
+        "default_orientation": "horizontal",
+        "zone_orientations": {},
+        "esp_positions": {
+          "ESP01": [
+            9,
+            9
+          ],
+          "ESP02": [
+            0,
+            9
+          ],
+          "ESP03": [
+            9,
+            0
+          ],
+          "ESP04": [
+            0,
+            0
+          ]
+        },
+        "positions_confirmed": false
+      },
+      {
+        "dataset_id": "302_02",
+        "room_id": "302",
+        "enabled": true,
+        "raw": "database/302c4_02.csv",
+        "runs": "database/302c4_02_runs.csv",
+        "ground_truth": "database/Ground truth - 302.xlsx",
+        "default_orientation": "horizontal",
+        "zone_orientations": {},
+        "esp_positions": {
+          "ESP01": [
+            9,
+            9
+          ],
+          "ESP02": [
+            0,
+            9
+          ],
+          "ESP03": [
+            9,
+            0
+          ],
+          "ESP04": [
+            0,
+            0
+          ]
+        },
+        "positions_confirmed": false
+      }
+    ]
+  },
+  "point_label": "geometric table center, not measured phone position"
+}

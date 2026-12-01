@@ -332,12 +332,8 @@ async def get_room() -> dict[str, Any]:
         "width_m": runtime.settings.room_width_m,
         "length_m": runtime.settings.room_length_m,
         "grid": runtime.localizer.grid_payload(),
-        "nodes": {
-            "ESP01": {"x_m": 0.0, "y_m": 0.0, "label": "Top Left"},
-            "ESP02": {"x_m": runtime.settings.room_width_m, "y_m": 0.0, "label": "Top Right"},
-            "ESP03": {"x_m": 0.0, "y_m": runtime.settings.room_length_m, "label": "Bottom Left"},
-            "ESP04": {"x_m": runtime.settings.room_width_m, "y_m": runtime.settings.room_length_m, "label": "Bottom Right"},
-        },
+        "nodes": {node: {"x_m": point[0], "y_m": point[1], "label": node}
+                  for node, point in runtime.settings.esp_positions.items()},
         "grid_config": {
             "columns": grid.nx,
             "rows": grid.ny,

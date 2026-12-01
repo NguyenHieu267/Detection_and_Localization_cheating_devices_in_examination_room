@@ -27,12 +27,7 @@ class WCLLocalizationEngine:
 
     def __init__(self, settings: Settings):
         self.settings = settings
-        self.positions = {
-            "ESP01": (0.0, 0.0),
-            "ESP02": (1.0, 0.0),
-            "ESP03": (0.0, 1.0),
-            "ESP04": (1.0, 1.0),
-        }
+        self.positions = settings.esp_positions
 
     def localize(self, rssi_by_node: dict[str, float]) -> LocalizationEstimate | None:
         valid: dict[str, float] = {}
@@ -64,10 +59,10 @@ class WCLLocalizationEngine:
             total_weight += weight
             weights[node_id] = weight
 
-        u = max(0.0, min(1.0, weighted_u / total_weight))
-        v = max(0.0, min(1.0, weighted_v / total_weight))
-        x = u * self.settings.room_width_m
-        y = v * self.settings.room_length_m
+        x = weighted_u / total_weight
+        y = weighted_v / total_weight
+        u = x / self.settings.room_width_m
+        v = y / self.settings.room_length_m
         zone_id = self.zone_id(x, y)
         confidence = self._confidence(weights)
 

@@ -1,0 +1,8 @@
+dataset_id,session,run_label,reason
+401_01,morning,Z4_run01,Partial
+401_01,morning,Z9_run01,Partial
+401_01,morning,Z14_run01,Partial
+401_01,morning,Z25_run01,Partial
+401_02,morning,Z5_run01,Partial
+401_02,morning,Z7_run01,Partial
+401_02,morning,Z18_run01,ESP32 disconnected during measurement
