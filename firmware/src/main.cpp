@@ -17,6 +17,7 @@ PubSubClient mqttClient(wifiClient);
 QueueHandle_t observationQueue;
 portMUX_TYPE captureMux = portMUX_INITIALIZER_UNLOCKED;
 uint8_t nodeMac[6], uplinkBssid[6], targetMac[6];
+static String targetToken;
 bool haveTarget = false, haveBssid = false;
 bool radioEnabled = false;
 atomic<bool> clockSynced{false};
@@ -165,7 +166,11 @@ void header(JsonDocument &d, const RawRssiSample &w, unsigned index, unsigned co
 
 void appendSample(JsonDocument &d, const RawRssiSample &s) {
     auto o = d["observations"].as<JsonArray>().add<JsonObject>();
+    if (haveTarget && macEquals(s.mac, targetMac)) {
+        o["device_token"] = targetToken;
+    } else {
         o["device_token"] = makeDeviceToken(s.mac);
+    }
     o["rssi_dbm"] = s.rssi;
     o["channel"] = s.channel;
     o["frame_type"] = s.frameType == 0 ? "mgmt" : "data";
@@ -227,6 +232,7 @@ void publishBatch(const RawRssiSample &w, uint16_t count) {
         chunkEnds[chunks++] = end;
         begin = end;
     } while (begin < count);
+    const String topic = "rf/v1/nodes/" + nodeConfig.nodeId + "/observation";
     begin = 0;
     for (uint16_t i = 0; i < chunks; ++i) {
         JsonDocument d;
@@ -238,12 +244,8 @@ void publishBatch(const RawRssiSample &w, uint16_t count) {
         bool ok = false;
         if (bytes <= nodeConfig.batchBytes && bytes <= sizeof(mqttPayload)) {
             serializeJson(d, mqttPayload, sizeof(mqttPayload));
-            const String topic = "rf/v1/nodes/" + nodeConfig.nodeId + "/observation";
             for (int attempt = 0; attempt < 2 && !ok; ++attempt) {
-                if (mqttClient.connected()) {
-                    ok = mqttClient.publish(topic.c_str(), reinterpret_cast<uint8_t *>(mqttPayload),
-                                            bytes, false);
-                }
+                ok = mqttClient.publish(topic.c_str(), reinterpret_cast<uint8_t *>(mqttPayload), bytes, false);
                 if (!ok) {
                     ++publishFails;
                 }
@@ -408,6 +410,7 @@ void setup() {
         for (int i = 0; i < 6; ++i) {
             targetMac[i] = b[i];
         }
+        targetToken = makeDeviceToken(targetMac);
         haveTarget = true;
     }
     WiFi.mode(WIFI_STA);

@@ -15,11 +15,6 @@ def command(service):
     if service == "gateway":
         return [python, "-m", "uvicorn", "main:app", "--app-dir", str(ROOT / "gateway"),
                 "--host", os.environ["GATEWAY_BIND_HOST"], "--port", os.environ["GATEWAY_PORT"]]
-    if service == "ai":
-        model = ROOT / os.environ["AI_MODEL_PATH"]
-        return [python, str(ROOT / "model/run_realtime.py"),
-                "--gateway", os.environ["GATEWAY_URL"], "--session", os.environ["SESSION_ID"],
-                "--model", str(model)]
     return [os.environ["MOSQUITTO_EXE"]]
 
 
@@ -42,7 +37,7 @@ def run(service):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("service", choices=("mosquitto", "gateway", "ai"))
+    parser.add_argument("service", choices=("mosquitto", "gateway"))
     try:
         sys.exit(run(parser.parse_args().service))
     except KeyboardInterrupt:

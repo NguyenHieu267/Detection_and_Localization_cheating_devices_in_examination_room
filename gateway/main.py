@@ -176,8 +176,6 @@ class GatewayRuntime:
         session_id: str,
         epoch_id: int,
         merged: dict[str, dict[str, ObservationItem]],
-        sniff_start_ms: int,
-        sniff_end_ms: int,
     ) -> None:
         created_at_ms = int(time.time() * 1000)
 

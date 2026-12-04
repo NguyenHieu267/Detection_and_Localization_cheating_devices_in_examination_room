@@ -12,8 +12,6 @@ from models import EpochObservation, ObservationItem, RawEpochObservation
 
 @dataclass
 class EpochBucket:
-    session_id: str
-    epoch_id: int
     created_monotonic: float
     chunks: dict[str, dict[int, RawEpochObservation]] = field(default_factory=dict)
     legacy: dict[str, EpochObservation] = field(default_factory=dict)
@@ -53,7 +51,7 @@ class EpochReconstructor:
                 if len(self._buckets) >= 256:
                     oldest = next(iter(self._buckets))
                     self._emit(oldest, self._buckets[oldest])
-                bucket = EpochBucket(*key, time.monotonic())
+                bucket = EpochBucket(time.monotonic())
                 self._buckets[key] = bucket
             if isinstance(report, EpochObservation):
                 if report.node_id in bucket.legacy or report.node_id in bucket.chunks:
@@ -154,4 +152,4 @@ class EpochReconstructor:
             self.on_quality(quality)
         valid = {t: items for t, items in merged.items() if tokens[t] == "complete"}
         if valid:
-            self.on_complete(*key, valid, start, end)
+            self.on_complete(*key, valid)

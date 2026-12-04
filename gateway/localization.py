@@ -11,11 +11,8 @@ class LocalizationEstimate:
     zone_id: str
     x_m: float
     y_m: float
-    u: float
-    v: float
     confidence: float
     nodes_used: int
-    weights: dict[str, float]
 
 
 class WCLLocalizationEngine:
@@ -75,11 +72,8 @@ class WCLLocalizationEngine:
             zone_id=zone_id,
             x_m=x,
             y_m=y,
-            u=u,
-            v=v,
             confidence=confidence,
             nodes_used=len(valid),
-            weights=weights,
         )
 
     def zone_id(self, x_m: float, y_m: float) -> str:

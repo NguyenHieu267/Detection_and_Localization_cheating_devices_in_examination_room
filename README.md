@@ -100,12 +100,12 @@ Không chọn **Open Wi-Fi** nếu hotspot có mật khẩu. Không cần sửa 
 ## 4. Cấu hình chung trong .env
 
 Chỉ sửa `.env` ở thư mục gốc, rồi khởi động lại các chương trình liên quan.
-Ba file .bat ưu tiên cấu hình .env hơn biến cũ trong terminal.
+Hai file .bat ưu tiên cấu hình .env hơn biến cũ trong terminal.
 
 | Biến | Công dụng |
 |---|---|
-| COLLECTION_MODE | true: thu RSSI thô; false: định vị WCL/EMA và AI |
-| SESSION_ID | Session mặc định trên web và AI; phải giống 4 ESP32 |
+| COLLECTION_MODE | true = thu RSSI thô, false = định vị WCL/EMA |
+| SESSION_ID | Session mặc định trên web, dùng cùng giá trị trên cả 4 ESP32 |
 | MQTT_HOST / MQTT_PORT | IPv4 laptop và cổng broker MQTT |
 | TARGET_DEVICE_MAC | MAC mục tiêu; BSSID khi định vị điện thoại hotspot |
 | COLLECTION_CSV_PATH | File dữ liệu thô, hiện database/house_collect.csv |
@@ -114,12 +114,10 @@ Ba file .bat ưu tiên cấu hình .env hơn biến cũ trong terminal.
 | REALTIME_CSV_PATH | File kết quả định vị WCL/EMA, hiện database/localization.csv |
 | ROOM_WIDTH_M / ROOM_LENGTH_M | Phòng 4.3 × 4.2 m |
 | GRID_CELL_WIDTH_M / GRID_CELL_LENGTH_M | Ô 0.3 × 0.3 m |
-| AI_MODEL_PATH / AI_DATASET_PATH | Model và dataset vector dành riêng cho train |
-| AI_WINDOW_SIZE | Cửa sổ train, hiện 10 vector; không dùng trong luồng thu thô |
 
 DEVICE_TOKEN_SALT phải khớp firmware. Đổi IP/MAC/session trong .env cũng cần chỉnh
 trên web từng ESP32; .env không tự đẩy cấu hình xuống node.
-Đổi cổng web thì chỉnh cả GATEWAY_PORT và GATEWAY_URL.
+Đổi cổng web bằng GATEWAY_PORT.
 Thay đổi phòng trên dashboard chỉ áp dụng trong lần chạy hiện tại; sửa .env để giữ sau restart.
 
 ## 5. Chạy hệ thống
@@ -132,12 +130,6 @@ Chạy mỗi lệnh ở một terminal tại thư mục dự án; hoặc nhấp 
 
 ~~~powershell
 .\scripts\run_gateway.bat
-~~~
-
-Chỉ chạy AI khi COLLECTION_MODE=false:
-
-~~~powershell
-.\scripts\run_ai.bat
 ~~~
 
 Mở http://127.0.0.1:8000, nhấn Ctrl+F5. Dừng broker/gateway cũ trước để tránh trùng cổng.
@@ -217,34 +209,11 @@ Các file .db cũ được giữ nguyên để không mất dữ liệu; gateway
 SQLite và không tự chuyển dữ liệu cũ sang CSV. CSV mới bắt đầu từ dữ liệu đo mới.
 Code SQLite và các luồng tổng hợp/di trú DB cũ đã bỏ.
 
-## 8. Định vị / AI
+## 8. Định vị realtime
 
-Đặt COLLECTION_MODE=false, chạy cả 3 file .bat.
+Đặt COLLECTION_MODE=false, rồi chạy Mosquitto và gateway.
 Luồng định vị vẫn ghép vector RSSI, WCL/EMA và WebSocket như trước;
 yêu cầu đủ 4 node, đủ chunk, NTP và overlap tối thiểu 600 ms.
 Kết quả WCL/EMA được ghi CSV tại REALTIME_CSV_PATH.
-Chấm tím là AI, cam là WCL, xanh là WCL/EMA.
-Không ghi CSV tọa độ AI riêng.
+Dashboard hiển thị điểm WCL màu cam và điểm WCL/EMA màu xanh dương.
 
-Thu thô và train là hai việc khác nhau. CSV mới là frame rời của từng ESP,
-không thể coi 10 dòng raw là 10 vector đồng bộ/10 giây.
-Script train sẽ từ chối CSV chỉ gồm các frame một node, tránh train nhầm.
-Muốn train từ dữ liệu mới cần bước chuẩn bị vector riêng, không ghi đè CSV thô.
-Dataset vector cũ trong model/dataset-vectors.csv và model hiện tại không bị sửa.
-
-Train lại bằng dataset vector đã chuẩn bị:
-
-~~~powershell
-& .\.venv\Scripts\python.exe .\model\train_regression.py
-~~~
-
-CSV có nhãn Z1_run01 được giữ riêng từng run khi tạo cửa sổ;
-tọa độ và chia Zone đánh giá vẫn dùng Z1. Sai số model cần đánh giá bằng lần đo mới,
-không lấy tọa độ WCL làm nhãn thật.
-
-## 9. File code cần xem
-
-- gateway/collection.py: nhận frame, gắn lượt đo, thời gian đo và trạng thái.
-- gateway/csv_store.py: chuyển timestamp UTC, ghi CSV thô, lưu metadata và xuất CSV.
-- gateway/main.py: nối MQTT, API, CSV, dashboard và luồng định vị.
-- gateway/static/index.html: chọn ô, bắt đầu đo, xem frame và tải CSV.
