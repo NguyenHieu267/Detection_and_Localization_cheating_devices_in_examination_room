@@ -2,7 +2,7 @@
 
 ## 1. Kết nối hotspot và xem thông số
 
-Bật hotspot **2.4 GHz**, dữ liệu di động và cho phép ít nhất **5 thiết bị** kết nối: laptop + 4 ESP32. Trên iPhone, bật **Tối đa hóa tương thích** nếu có.
+Bật hotspot **2.4 GHz**, dữ liệu di động và cho phép ít nhất **5 thiết bị** kết nối: laptop + 4 ESP32. Trên iPhone, bật **Tối đa hóa tương thích** (nếu có).
 
 Kết nối laptop vào hotspot. Mở PowerShell:
 

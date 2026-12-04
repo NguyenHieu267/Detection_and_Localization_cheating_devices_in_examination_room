@@ -2,10 +2,7 @@ __pycache__/
 *.py[cod]
 .pio/
 .local-backup/
-*.db
 *.db-wal
 *.db-shm
-/database/*.csv
-/database/*.csv.tmp
 *.jsonl
 .venv/

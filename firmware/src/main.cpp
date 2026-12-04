@@ -32,15 +32,15 @@ int64_t unixOffsetUs = 0;
 struct RawRssiSample {
     uint8_t mac[6];
     int8_t rssi;
-  uint8_t channel, frameType, subtype;
+    uint8_t channel, frameType, subtype;
     int64_t monoUs;
-  uint64_t unixMs, epochId, startMs, endMs;
-  bool marker, synced, aborted;
+    uint64_t unixMs, epochId, startMs, endMs;
+    bool marker, synced, aborted;
 };
 RawRssiSample activeWindow{};
 bool captureOpen = false;
 static RawRssiSample samples[MAX_SAMPLES_PER_EPOCH];
-static char mqttPayload[8192];
+static char mqttPayload[MQTT_PAYLOAD_SIZE];
 static uint16_t chunkEnds[MAX_SAMPLES_PER_EPOCH];
 
 bool macEquals(const uint8_t *a, const uint8_t *b) {
@@ -165,7 +165,7 @@ void header(JsonDocument &d, const RawRssiSample &w, unsigned index, unsigned co
 
 void appendSample(JsonDocument &d, const RawRssiSample &s) {
     auto o = d["observations"].as<JsonArray>().add<JsonObject>();
-    o["device_token"] = makeDeviceToken(s.mac);
+        o["device_token"] = makeDeviceToken(s.mac);
     o["rssi_dbm"] = s.rssi;
     o["channel"] = s.channel;
     o["frame_type"] = s.frameType == 0 ? "mgmt" : "data";
@@ -404,8 +404,7 @@ void setup() {
     if (!nodeConfig.targetMac.isEmpty()) {
         // Convert the configured MAC; input validation is intentionally omitted.
         unsigned b[6] = {};
-        sscanf(nodeConfig.targetMac.c_str(), "%2x:%2x:%2x:%2x:%2x:%2x", &b[0], &b[1],
-               &b[2], &b[3], &b[4], &b[5]);
+        sscanf(nodeConfig.targetMac.c_str(), "%2x:%2x:%2x:%2x:%2x:%2x", &b[0], &b[1], &b[2], &b[3], &b[4], &b[5]);
         for (int i = 0; i < 6; ++i) {
             targetMac[i] = b[i];
         }
@@ -490,7 +489,7 @@ void loop() {
                                   WiFi.localIP().toString().c_str(), WiFi.channel());
                 }
             }
-            captureControl();
+                captureControl();
         } else {
             portENTER_CRITICAL(&captureMux);
             if (captureOpen) {
