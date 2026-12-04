@@ -1,0 +1,165 @@
+% !TeX root = ../main.tex
+% ============================================================
+% CHAPTER 4: SYSTEM IMPLEMENTATION
+% ============================================================
+
+\chapter{System Implementation}
+\label{chap:impl}
+
+\section{Development Environment and Tools}
+
+\begin{table}[H]
+  \centering
+  \caption{Development environment.}
+  \label{tab:env}
+  \small
+  \begin{tabular}{p{0.24\textwidth} p{0.66\textwidth}}
+    \toprule
+    Item & Version / detail \\
+    \midrule
+    Node hardware & 4 $\times$ NodeMCU-32S (ESP32-S, dual core, 2.4\,GHz PCB antenna) \\
+    Firmware & Arduino-ESP32 on PlatformIO (\texttt{espressif32}, board \texttt{esp32dev}), ArduinoJson 7.4, PubSubClient 2.8, mbedTLS SHA-256 \\
+    Network & Phone hotspot 2.4\,GHz (laptop + 4 nodes), Mosquitto broker on port 1883 \\
+    Gateway & Python 3.13--3.14, FastAPI, Uvicorn, paho-mqtt 2, Pydantic 2, python-dotenv; CSV storage \\
+    Localization analysis & Python, NumPy, pandas, scikit-learn (baselines), Matplotlib; Microsoft Excel for step-by-step verification \\
+    Source control & GitHub \pending{repository link} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The repository is organized as in \cref{tab:repo}.
+
+\begin{table}[H]
+  \centering
+  \caption{Structure of the project repository.}
+  \label{tab:repo}
+  \small
+  \begin{tabular}{p{0.17\textwidth} p{0.58\textwidth} p{0.15\textwidth}}
+    \toprule
+    Folder & Content & Author \\
+    \midrule
+    \texttt{firmware/} & ESP32 firmware (sniffing, NTP, epochs, MQTT chunks, web configuration) & Team \\
+    \texttt{gateway/} & Localization gateway: raw-frame collection to CSV, epochs, WCL + EMA, dashboard & Team \\
+    \texttt{database/} & Raw datasets of rooms 401 and 302 with their run files & Team \\
+    \texttt{localization/} & Bayes fingerprint module, room descriptions, documentation of the formula and its sources & Quan \\
+    \texttt{docs/bayes/} & Excel verification of the Bayes formula & Quan \\
+    \texttt{report/} & This report (LaTeX) & Team \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Configuration shared by the programs (mode, session, broker address and port, target MAC, CSV paths, run duration and receive wait, room and grid size) is kept in one \texttt{.env} file. \texttt{scripts/launch.py} reads it and starts Mosquitto (filling the port into a template configuration) or the gateway; two batch files call it, so the virtual environment does not need to be activated. Node-side settings are stored separately in each node's NVS through its web page.
+
+\section{Hardware Implementation}
+
+The four nodes are mounted on acrylic plates with M4 suction cups (\cref{tab:mounting}) at the four corners of the room, at a height of 1.55\,m in the examination rooms, with the antenna above the plate. Node ESP01 is the origin of the coordinate system; ESP02 is along the $x$ axis and ESP03 along the $y$ axis. Firmware updates should be installed over the air (OTA) so that the boards do not need to be removed from the wall. \pending{Dat: add OTA to the firmware and describe it.}
+
+During data collection node ESP04 received packets less regularly than the others. \pending{Dat: add serial-print traces of ESP04 and another node, and conclude whether the cause is the firmware or the hardware.}
+
+\section{Firmware Implementation}
+
+\subsection{Start-Up and Configuration}
+
+At boot the firmware loads the configuration from NVS. Without Wi-Fi credentials it starts the setup access point and the configuration web server (\cref{fig:espconfig}); otherwise it joins the hotspot, prints its IP address on the serial port, starts SNTP and connects to the broker (\cref{fig:serial}). It then enables promiscuous mode with a filter for management and data frames; samples are used for localization only once the clock is synchronized. The publisher task is created with \texttt{xTaskCreatePinnedToCore} with an 8\,kB stack, on core 1 on dual-core chips.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=0.48\textheight]{graphics/impl/esp_config.jpg}
+  \caption{Configuration page served by a node: node ID, Wi-Fi, MQTT broker, session, target MAC, capture mode and timing; after \emph{Save and restart} the node answers \texttt{saved: true, restarting: true}.}
+  \label{fig:espconfig}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{graphics/impl/serial_boot.png}
+  \caption{Serial log of a node after joining the hotspot (\texttt{[WIFI] STA IP=\ldots}). The MQTT error in this capture occurred because the broker was not yet started.}
+  \label{fig:serial}
+\end{figure}
+
+\subsection{Capture Callback}
+
+The promiscuous callback accepts only management and data frames with a valid 802.11 header, an RSSI between $-127$ and 0\,dBm and a channel between 1 and 14. It takes the transmitter address (address~2), which is the physical radio that produced the RSSI, and discards multicast addresses, the node's own MAC and the uplink access point. In \texttt{target\_only} mode only frames from the target MAC are kept. If the sniff window of the current epoch is open, the callback stamps the sample with the synchronized time and the epoch number inside a critical section and sends a \texttt{RawRssiSample} (MAC, RSSI, channel, frame type and subtype, time) to the queue with \texttt{xQueueSend(\ldots, 0)}. The callback never allocates memory, prints or publishes. The device token, SHA-256 of the six MAC bytes followed by the shared salt, is computed with mbedTLS when the samples are serialized.
+
+\subsection{Publisher Task}
+
+The publisher task waits on the queue with a 10\,ms timeout. Samples of the same epoch are accumulated in a buffer of up to 512 samples; when a sample of a new epoch arrives, or an end-of-window marker, the buffer is serialized with ArduinoJson into chunks of at most 16 samples and 4096 bytes and published on \texttt{rf/v1/nodes/<node>/observation}. After each epoch the task prints a status line:
+\begin{center}
+  \small\texttt{[RAW] epoch=\ldots{} synced=1 samples=\ldots{} chunks=\ldots{} queue\_drops=0 batch\_drops=0 \ldots}
+\end{center}
+which is the first place to look when a node misbehaves. Every 3\,s without a broker the client tries to reconnect.
+
+\section{Gateway Implementation}
+
+\subsection{Ingestion}
+
+\texttt{mqtt\_ingest.py} runs the paho-mqtt loop in its own thread, rejects messages larger than 64\,kB, validates every message against the strict schemas of \texttt{models.py} (unknown fields rejected, node identifiers \texttt{ESP01}--\texttt{ESP04}, RSSI between $-127$ and 0\,dBm, 64-hexadecimal tokens) and records when each node was last seen. In collection mode each valid chunk goes to the collection handler; in real-time mode it goes to the epoch reconstructor. A maintenance loop every 100\,ms advances the active run or flushes expired epoch buckets.
+
+\subsection{Collection Mode}
+
+\texttt{collection.py} checks the readiness of the four nodes before a run (recent message within 3.5\,s, NTP synchronized, same session, broker connected), creates the label \texttt{Z<cell>\_run<nn>} with the next free number and computes the true centre of the cell from the grid. For each incoming chunk it skips duplicates, marks the run as interrupted if the node's drop counters increased, and writes one row per target frame whose capture time lies in the run. Every second during the run the readiness is checked again and the run file is saved, so that the dashboard progress and the status on disk stay current. At the end it waits 3\,s for late chunks and sets the final status.
+
+\texttt{csv\_store.py} appends rows with \texttt{flush} and \texttt{fsync}, rewrites the runs file through a temporary file and \texttt{replace}, and keeps the last 1\,000 frames in memory for the dashboard. When the gateway starts it re-reads all files, checks their columns and timestamps, rebuilds the frame counts per run and continues the numbering. A CSV export streams the rows of a session or run without loading the whole file.
+
+\subsection{Real-Time Mode}
+
+The epoch reconstructor keeps a bucket per \texttt{(session, epoch)}, computes the statistics of each node, assigns the quality status of \cref{tab:epochstatus} and passes only complete epochs on. \texttt{localization.py} implements \cref{eq:wcl} with the nodes at the normalized corners $(0,0)$, $(1,0)$, $(0,1)$, $(1,1)$; the weighted centroid $(u, v)$ is clipped to $[0,1]^2$ and scaled by the room size, then converted to a zone ($\text{row} \cdot n_x + \text{col} + 1$, with the number of columns $n_x = \lceil W / \text{cell width} \rceil$). A simple confidence combines the number of nodes and how dominant the strongest node is. \texttt{position\_filter.py} applies the EMA of \cref{eq:ema} per session and device. Each result is written to \texttt{localization.csv} and broadcast over WebSocket. The room and cell size can be changed from the dashboard during a run; this rebuilds the grid and resets the EMA.
+
+\subsection{Dashboard}
+\label{sec:impl-dash}
+
+\Cref{fig:dashtop,fig:dashgrid} show the dashboard in collection mode, loaded with the real dataset of room 302 (the nodes are offline because the screenshots were taken after the session). The top part holds the room and grid settings, the status of the four nodes and the collection panel with the last run (\texttt{Z1\_run02}, Completed, with 483, 350, 317 and 156 frames from the four nodes) and the run history. Below are the room grid with the nodes and the table of original frames, one row per frame, exactly as in the CSV.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{graphics/impl/dash_collect_top.jpg}
+  \caption{Dashboard, collection mode: room and grid settings, node status, collection panel and run history (room 302 dataset).}
+  \label{fig:dashtop}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{graphics/impl/dash_collect_grid.jpg}
+  \caption{Dashboard, collection mode: room grid ($9 \times 9$\,m, 0.6\,m cells, origin at ESP01) and the latest original frames.}
+  \label{fig:dashgrid}
+\end{figure}
+
+\section{Bayes Fingerprint Implementation}
+
+The Bayes fingerprint works offline on the CSV files of the gateway:
+
+\begin{enumerate}
+  \item read the dataset and the runs file, keep only \emph{Completed} runs (and drop runs noted as faulty during the session);
+  \item for each run, node and second, take the median RSSI of the frames (5--26 frames per node per second);
+  \item slide a 10\,s window over the seconds of the run and average each node, giving $\mathbf{r}$; windows in which a node is silent are skipped;
+  \item build the fingerprint $\mathbf{F}_c$ of each desk as the mean of the windows of the first half of its first run;
+  \item for every test window, compute $D_c^2$ for all desks, the weights $w_c$ with $\sigma = 1.5$\,dB and the position $(\hat{x}, \hat{y})$ of \cref{eq:position}, then the nearest desk and the error against the measured desk coordinates.
+\end{enumerate}
+
+These steps are implemented in \texttt{localization/bayes\_fingerprint.py} (\cref{app:bayes}), about 140 lines of Python using only NumPy and pandas. The measured desk coordinates and the CSV paths of each room are kept in \texttt{localization/rooms.json}; desks are numbered column by column in a snake starting next to ESP01. The program keeps only \emph{Completed} runs from the runs file (plus an explicit exclusion list for runs noted as faulty), so that the gateway status directly decides which data enter the map. The main functions are:
+
+\begin{table}[H]
+  \centering
+  \caption{Functions of the Bayes fingerprint module.}
+  \label{tab:bayescode}
+  \small
+  \begin{tabular}{p{0.28\textwidth} p{0.62\textwidth}}
+    \toprule
+    Function & Role \\
+    \midrule
+    \texttt{completed\_runs} & Read \texttt{\_runs.csv}, keep Completed runs not excluded \\
+    \texttt{seconds\_table} & Raw frames $\rightarrow$ median RSSI per run, second and node (step 2) \\
+    \texttt{windows} & $k$-second windows without a silent node $\rightarrow$ mean vector $\mathbf{r}$ (step 3) \\
+    \texttt{split} & Map windows (first half of first run) and test windows (``same'', ``later'') \\
+    \texttt{bayes\_position} & $D_c^2$, weights $w_c$ and $(\hat{x},\hat{y})$ of \cref{eq:position} (step 5) \\
+    \texttt{desk\_positions} & Desk number $\rightarrow$ measured coordinates \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+For numerical stability, the largest log-likelihood is subtracted inside the exponential before normalisation, which does not change $w_c$. The baselines ($k$NN, MLP, WCL) were evaluated by the same windowing code on the same windows. Running the module on the datasets of 28 November reproduces the values reported in \cref{chap:eval}.
+
+To make every number verifiable, the complete calculation for rooms 401 and 302 was also written as formulas in an Excel workbook: raw frames, median per second (\texttt{MEDIAN}), 10\,s windows (\texttt{AVERAGE}), fingerprints (\texttt{AVERAGEIFS}), $D_c^2$ (\texttt{SUMXMY2}), weights, position, error and desk. The workbook gives the same results as the Python code.
+
+\section{System Integration and Testing}
+
+The localization system was run end to end in two examination rooms: four nodes, broker and gateway in collection mode recorded 57 runs on 28 November (55 Completed) and 31 runs on 18 November, which are the datasets of \cref{chap:eval}. The Bayes fingerprint module was then run on these CSV files and its results were checked against the Excel workbook. \pending{Hieu: add the Bayes desk estimate to the real-time mode and test it live.}

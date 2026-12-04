@@ -1,0 +1,43 @@
+% !TeX root = ../main.tex
+\chapter{Source Code of the Bayes Fingerprint Module}
+\label{app:bayes}
+
+The Bayes fingerprint module (author: Vo Minh Quan) is the file\\ \texttt{localization/bayes\_fingerprint.py} of the project repository, with the room descriptions in \texttt{localization/rooms.json}. It needs only NumPy and pandas and reads the CSV files written by the gateway in collection mode. It is run from the root of the repository:
+
+\begin{lstlisting}[language=bash, numbers=none]
+python localization/bayes_fingerprint.py --room 401c4_02 --sweep 0.5 1 1.5 2 3 --out bayes_401.csv
+python localization/bayes_fingerprint.py --room 302c4_02 --sweep 0.5 1 1.5 2 3 --out bayes_302.csv
+\end{lstlisting}
+
+and prints, for the datasets of 28 November:
+
+\begin{lstlisting}[numbers=none]
+Room 401c4_02: 27 completed runs, 25 desks in the map, sigma = 1.5 dB, window = 10 s
+  same :  159 windows, mean error 0.35 m, correct desk 93 %  (WCL on the same windows: 3.22 m)
+  later:   43 windows, mean error 0.02 m, correct desk 100 %  (WCL on the same windows: 3.81 m)
+    Z11_run02: mean error 0.04 m, correct desk 100 %
+    Z1_run02: mean error 0.00 m, correct desk 100 %
+  sigma 0.50 dB: same-run mean error 0.33 m, correct desk 94 %
+  sigma 1.00 dB: same-run mean error 0.34 m, correct desk 94 %
+  sigma 1.50 dB: same-run mean error 0.35 m, correct desk 93 %
+  sigma 2.00 dB: same-run mean error 0.39 m, correct desk 92 %
+  sigma 3.00 dB: same-run mean error 0.58 m, correct desk 77 %
+Room 302c4_02: 27 completed runs, 25 desks in the map, sigma = 1.5 dB, window = 10 s
+  same :  162 windows, mean error 0.05 m, correct desk 98 %  (WCL on the same windows: 2.83 m)
+  later:   43 windows, mean error 0.61 m, correct desk 49 %  (WCL on the same windows: 1.58 m)
+    Z1_run02: mean error 1.20 m, correct desk 0 %
+    Z3_run02: mean error 0.00 m, correct desk 100 %
+  sigma 0.50 dB: same-run mean error 0.00 m, correct desk 100 %
+  sigma 1.00 dB: same-run mean error 0.02 m, correct desk 99 %
+  sigma 1.50 dB: same-run mean error 0.05 m, correct desk 98 %
+  sigma 2.00 dB: same-run mean error 0.11 m, correct desk 96 %
+  sigma 3.00 dB: same-run mean error 0.35 m, correct desk 79 %
+\end{lstlisting}
+
+These are the values of \cref{tab:multiroom}, \cref{fig:compare} (WCL) and \cref{fig:sigma} ($\sigma$ sweep). The file \texttt{localization/README.md} documents the formula, its sources and the choice of $\sigma$ in Vietnamese for the team. The optional output file has one row per test window with the vector $\mathbf{r}$, the estimate, the nearest desk and the error.
+
+\section*{\texttt{localization/rooms.json}}
+\lstinputlisting[language=Python, numbers=none]{code/rooms.json}
+
+\section*{\texttt{localization/bayes\_fingerprint.py}}
+\lstinputlisting[language=Python]{code/bayes_fingerprint.py}

@@ -1,0 +1,444 @@
+% !TeX root = ../main.tex
+% ============================================================
+% CHAPTER 3: SYSTEM ANALYSIS AND DESIGN
+% ============================================================
+
+\chapter{System Analysis and Design}
+\label{chap:design}
+
+\section{System Requirements}
+
+\begin{table}[H]
+  \centering
+  \caption{Functional and non-functional requirements.}
+  \label{tab:requirements}
+  \small
+  \begin{tabular}{p{0.1\textwidth} p{0.68\textwidth} p{0.12\textwidth}}
+    \toprule
+    ID & Description & Priority \\
+    \midrule
+    FR-01 & Four nodes capture the Wi-Fi frames of the target device with RSSI and a synchronized capture timestamp & High \\
+    FR-02 & Nodes send their samples to the gateway over MQTT, grouped by epoch & High \\
+    FR-03 & Node parameters (Wi-Fi, broker, session, target MAC, timing) can be changed without reflashing & Medium \\
+    FR-04 & A collection mode records every original frame of a 30\,s labelled run to CSV, without aggregation & High \\
+    FR-05 & A real-time mode estimates the position of the device every second and shows it on a dashboard & High \\
+    FR-06 & The position of a device can be mapped to an examination desk & High \\
+    NFR-01 & Desk-level accuracy: mean error below 1\,m & High \\
+    NFR-02 & The same localization formula and parameters work in every room & High \\
+    NFR-03 & Nodes are mounted identically, removable without damaging walls & Medium \\
+    NFR-04 & No silent data loss: drops are counted, interrupted runs are marked, data on disk survive a crash & Medium \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Overall System Architecture}
+
+\Cref{fig:architecture} shows the complete system. The target device transmits Wi-Fi frames; four ESP32 nodes at the corners of the room capture them and publish their samples to a Mosquitto broker on the laptop. The gateway, a FastAPI application, subscribes to all nodes and, depending on the variable \texttt{COLLECTION\_MODE}, either writes every original frame of a labelled run to a CSV dataset, or rebuilds one-second epochs and localizes the device in real time with WCL + EMA. The collected CSV files feed the Bayes fingerprint module, which builds the fingerprint map of the examination desks and estimates the desk of the device.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      box/.style={draw, rounded corners=3pt, align=center, minimum height=11mm, text width=21mm, font=\footnotesize, fill=blue!6},
+      gw/.style={draw, rounded corners=3pt, align=center, minimum height=11mm, text width=24mm, font=\footnotesize, fill=orange!10},
+      >=Stealth]
+    \node[box, fill=gray!10] (ph) at (0,0) {Target phone\\(Wi-Fi frames)};
+    \node[box] (e1) at (3,1.2) {ESP01, ESP02};
+    \node[box] (e3) at (3,-1.2) {ESP03, ESP04};
+    \node[box, fill=gray!10] (mq) at (6,0) {MQTT broker\\(Mosquitto)};
+    \node[gw] (ing) at (9.4,0) {MQTT ingest\\(validation)};
+    \node[gw] (col) at (13.4,2) {Collection mode\\(raw frames, runs)};
+    \node[gw] (ep) at (13.4,0) {Epoch reconstruction\\(strict 4 nodes)};
+    \node[gw] (rt) at (13.4,-2) {Real-time mode\\(WCL + EMA)};
+    \node[box, fill=green!8] (csv) at (17.2,2) {Dataset CSV\\+ runs CSV};
+    \node[box, fill=green!8] (ui) at (17.2,-2) {Dashboard\\(WebSocket)\\+ results CSV};
+    \node[box, fill=purple!8] (bay) at (21,2) {Bayes fingerprint\\(desk map)};
+    \node[box, fill=purple!8] (desk) at (21,0) {Desk estimate\\$(\hat{x},\hat{y})$};
+    \draw[->, dashed] (ph) -- (e1.west); \draw[->, dashed] (ph) -- (e3.west);
+    \draw[->] (e1) -- (mq); \draw[->] (e3) -- (mq);
+    \draw[->] (mq) -- (ing);
+    \draw[->] (ing.north) |- node[pos=0.3, left, font=\scriptsize]{true} (col.west);
+    \draw[->] (ing) -- node[above, font=\scriptsize]{false} (ep);
+    \draw[->] (ep) -- (rt);
+    \draw[->] (col) -- (csv); \draw[->] (csv) -- (bay); \draw[->] (bay) -- (desk);
+    \draw[->] (rt) -- (ui);
+    \begin{scope}[on background layer]
+      \node[draw, dashed, rounded corners, fit=(ing)(col)(ep)(rt), inner sep=2.5mm, label={[font=\footnotesize]above:Gateway (FastAPI)}] {};
+    \end{scope}
+  \end{tikzpicture}}%
+  \caption{Overall system architecture.}
+  \label{fig:architecture}
+\end{figure}
+
+\Cref{tab:layers} summarizes the role of each layer and who developed it.
+
+\begin{table}[H]
+  \centering
+  \caption{Layers of the system.}
+  \label{tab:layers}
+  \small
+  \begin{tabular}{p{0.17\textwidth} p{0.27\textwidth} p{0.46\textwidth}}
+    \toprule
+    Layer & Component & Responsibility \\
+    \midrule
+    Sensing & 4 $\times$ ESP32-S, acrylic mounts & Sniff frames of the target MAC, timestamp, publish per epoch \\
+    Transport & Mosquitto, Wi-Fi hotspot & Carry MQTT messages from nodes to the laptop \\
+    Gateway & FastAPI, CSV files & Validate, collect labelled runs, rebuild epochs, WCL + EMA, REST and WebSocket \\
+    Presentation & Web dashboard & Room grid, node status, collection controls, raw frames, WCL and WCL + EMA points \\
+    Localization & Bayes fingerprint (Python, Excel) & Desk fingerprint map from collected runs, posterior-weighted position and desk \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Hardware and Component Design}
+
+\subsection{Sniffer Node}
+
+Each node is a NodeMCU-32S board (ESP32-S module, $48.26 \times 25.4$\,mm) with a 2.4\,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.4\textwidth}
+    \centering
+    \includegraphics[width=0.8\textwidth]{graphics/sys-design/esp32s_board.jpg}
+  \end{minipage}
+  \begin{minipage}{0.4\textwidth}
+    \centering
+    \includegraphics[width=0.75\textwidth]{graphics/sys-design/suction_cup.png}
+  \end{minipage}
+  \caption{NodeMCU-32S board with its PCB antenna (left) and the M4 suction cup used for mounting, \O 30\,mm, 20\,mm tall (right).}
+  \label{fig:board}
+\end{figure}
+
+\subsection{Wall Mounting}
+
+Taping the boards to the wall is not repeatable and lets the board tilt. Three mounting options based on M4 suction cups were compared (\cref{fig:mounting,tab:mounting}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{graphics/sys-design/mount_options.jpg}
+  \caption{Three mounting options: foam pad (1), acrylic plate (2) and ABS enclosure (3).}
+  \label{fig:mounting}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Comparison of the mounting options.}
+  \label{tab:mounting}
+  \begin{tabular}{p{0.2\textwidth} p{0.22\textwidth} p{0.24\textwidth} p{0.22\textwidth}}
+    \toprule
+    Criterion & 1 -- Foam pad & 2 -- Acrylic plate & 3 -- ABS box \\
+    \midrule
+    Holes & 4 $\times$ \O 4\,mm & 2 or 4 $\times$ \O 4\,mm & 2 $\times$ \O 4\,mm + slot \\
+    Effect on RSSI & Very low & Lowest: open frame, antenna out & Low if antenna is out \\
+    Appearance & Average & Neat, board visible & Finished product \\
+    Durability & Low (foam squashes) & High (rigid) & Medium \\
+    Cost / time & Very low / fast & Low / fast & Medium / slow \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Option~2 was chosen: a 2--3\,mm acrylic plate of about $75 \times 45$\,mm with the board in the centre, the antenna above the top edge, at least 15\,mm from metal and about 20\,mm from the wall, identical at all four nodes.
+
+\section{Firmware Design}
+\label{sec:design-fw}
+
+\subsection{Task Structure}
+
+The node firmware separates capture from transmission (\cref{fig:fwtasks}). The Wi-Fi driver calls a promiscuous callback for every received frame. The callback must return quickly, so it only checks whether the transmitter (or BSSID) is the configured target MAC and whether the capture window is open, builds a small \emph{sample} (RSSI, capture time, channel, frame type and subtype, device token) and puts it into a FreeRTOS queue of 512 entries without blocking. A separate publisher task, pinned to a CPU core, takes samples from the queue, groups them by epoch and publishes them. If the queue is full, the sample is dropped and a counter is increased, so that losses are visible at the gateway (NFR-04).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+      st/.style={draw, rounded corners=3pt, align=center, minimum height=13mm, text width=23mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=5mm]
+    \node[st, fill=gray!10] (rx) {Wi-Fi driver\\(promiscuous mode)};
+    \node[st, right=of rx] (cb) {Callback: target MAC? window open? $\rightarrow$ sample};
+    \node[st, right=of cb, fill=orange!12] (q) {FreeRTOS queue\\(512 samples)};
+    \node[st, right=of q] (pub) {Publisher task: group by epoch, split in chunks};
+    \node[st, right=of pub, fill=green!8, text width=27mm] (mq) {MQTT publish\\\scriptsize\texttt{rf/v1/nodes/}\\\texttt{<id>/observation}};
+    \foreach \u/\v in {rx/cb,cb/q,q/pub,pub/mq} \draw[->] (\u) -- (\v);
+    \node[st, below=8mm of q, fill=red!6] (drop) {Drop counters\\(queue, batch, publish)};
+    \draw[->, dashed] (q) -- (drop); \draw[->, dashed] (pub) |- (drop);
+    \node[st, below=8mm of cb, fill=gray!10] (ntp) {SNTP clock\\(Unix ms)};
+    \draw[->, dashed] (ntp) -- (cb);
+  \end{tikzpicture}}%
+  \caption{Firmware tasks: capture in the Wi-Fi callback, transmission in a separate task.}
+  \label{fig:fwtasks}
+\end{figure}
+
+\subsection{Epochs and Time Synchronization}
+
+All four nodes synchronize their clocks with SNTP (\texttt{pool.ntp.org}, \texttt{time.nist.gov}). Time is divided into epochs of $T_e = 1000$\,ms; the epoch number is $\lfloor t_{\text{unix,ms}} / T_e \rfloor$, so the four nodes agree on it without talking to each other. In each epoch the radio listens during a sniff window of $T_s = 700$\,ms and the remaining 300\,ms are left for publishing (\cref{fig:epoch}). Samples captured before the clock is synchronized are marked \texttt{synced = false} and are not used for localization. A planned revision uses an 800/200\,ms split.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[x=0.068mm, y=1mm, >=Stealth, font=\footnotesize]
+    \foreach \e in {0,1000} {
+      \fill[blue!15] (\e,0) rectangle +(700,8);
+      \fill[orange!20] (\e+700,0) rectangle +(300,8);
+      \draw (\e,0) rectangle +(1000,8);
+      \node at (\e+350,4) {sniff 700\,ms};
+      \node at (\e+850,4) {publish};
+    }
+    \draw[->] (0,-3) -- (2100,-3) node[right] {$t$};
+    \foreach \t/\l in {0/{$kT_e$},1000/{$(k{+}1)T_e$},2000/{$(k{+}2)T_e$}} {\draw (\t,-4.5) -- (\t,-1.5); \node[below] at (\t,-4.5) {\l};}
+    \node[above] at (500,8) {epoch $k$}; \node[above] at (1500,8) {epoch $k{+}1$};
+  \end{tikzpicture}
+  \caption{Epoch timing on every node: a 700\,ms sniff window and a publish interval in each 1000\,ms epoch.}
+  \label{fig:epoch}
+\end{figure}
+
+\subsection{Message Format and Chunking}
+
+A phone can send tens of frames per second, and an MQTT message on the ESP32 is limited by its buffer. The publisher therefore splits the samples of one epoch into \emph{chunks} of at most 16 samples and 4096 bytes. Each chunk is a JSON object with the session, node, epoch number, sniff start and end time, chunk index and count, the list of samples and the health counters (queue drops, batch drops, publish failures, free heap). When a node connects it also publishes a \texttt{ready} message. All messages use QoS~0; missing chunks are detected at the gateway from the chunk index and count.
+
+\subsection{Configuration Without Reflashing}
+
+The node identifier, Wi-Fi credentials, broker address, session, target MAC, capture mode and timing are stored in non-volatile storage (NVS). If no Wi-Fi is configured, the node starts an open access point \texttt{RF-Setup-\ldots} and serves a configuration page at 192.168.4.1; once connected, the same page is reachable at the node's IP address. Holding the BOOT button for about 3\,s erases the configuration. The token of the target MAC is computed once at start-up and reused for every frame of the target. Thus one firmware image serves all four nodes, and changing the hotspot or the target only requires the web page (FR-03).
+
+\section{Gateway Design}
+
+\subsection{Modules}
+
+\begin{table}[H]
+  \centering
+  \caption{Modules of the gateway and the localization software.}
+  \label{tab:modules}
+  \small
+  \begin{tabular}{p{0.38\textwidth} p{0.54\textwidth}}
+    \toprule
+    Module & Responsibility \\
+    \midrule
+    \texttt{gateway/mqtt\_ingest.py} & Subscribes to \texttt{rf/v1/nodes/+/observation} and \texttt{/ready}, validates and dispatches \\
+    \texttt{gateway/models.py} & Strict Pydantic schemas of all messages \\
+    \texttt{gateway/collection.py} & Collection mode: runs, labels, readiness checks, one CSV row per frame \\
+    \texttt{gateway/csv\_store.py} & CSV persistence: dataset, runs and real-time results \\
+    \texttt{gateway/epoch\_reconstructor.py} & Groups the chunks of the four nodes by epoch, quality status, RSSI vector \\
+    \texttt{gateway/localization.py} & WCL engine and room grid (zones) \\
+    \texttt{gateway/position\_filter.py} & EMA smoothing per device \\
+    \texttt{gateway/main.py} & FastAPI application, REST, WebSocket, maintenance loop \\
+    \texttt{gateway/static/index.html} & Dashboard \\
+    \texttt{scripts/launch.py}, \texttt{run\_*.bat} & Read \texttt{.env}, start broker and gateway \\
+    \texttt{localization/}\newline\hspace*{1em}\texttt{bayes\_fingerprint.py}, \texttt{rooms.json} & Bayes fingerprint map and desk estimate (\cref{eq:position}), \cref{app:bayes} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Two Operating Modes}
+
+The variable \texttt{COLLECTION\_MODE} in \texttt{.env} selects how the node messages are used (\cref{fig:modes}). The two modes write to different CSV files, so training data are never mixed with live results.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, text width=36mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=4mm]
+    \node[st, fill=gray!10] (in) {Validated MQTT chunks\\from the four nodes};
+    \node[draw, diamond, aspect=2.4, below=5mm of in, font=\footnotesize, inner sep=1pt, fill=yellow!10] (m) {\texttt{COLLECTION\_MODE}};
+    \node[st, below left=6mm and -8mm of m] (c1) {Operator selects a cell, places the phone, confirms};
+    \node[st, below=of c1] (c2) {30\,s run: each frame captured in the run $\rightarrow$ one CSV row};
+    \node[st, below=of c2, fill=green!8] (c3) {\texttt{dataset.csv} (frames) +\\\texttt{dataset\_runs.csv} (status)};
+    \node[st, below right=6mm and -8mm of m] (r1) {Epoch reconstruction, median per node $\rightarrow$ vector};
+    \node[st, below=of r1] (r2) {WCL, then EMA $\alpha = 0.35$; zone of the point};
+    \node[st, below=of r2, fill=green!8] (r3) {WebSocket to dashboard +\\\texttt{localization.csv}};
+    \draw[->] (in) -- (m);
+    \draw[->] (m) -| node[pos=0.2, above, font=\scriptsize]{true} (c1);
+    \draw[->] (m) -| node[pos=0.2, above, font=\scriptsize]{false} (r1);
+    \foreach \u/\v in {c1/c2,c2/c3,r1/r2,r2/r3} \draw[->] (\u) -- (\v);
+  \end{tikzpicture}
+  \caption{Collection mode (left) and real-time localization mode (right).}
+  \label{fig:modes}
+\end{figure}
+
+\subsection{Collection Mode: Raw Frames and Runs}
+\label{sec:design-collect}
+
+The collection mode stores data exactly as the nodes captured them, so that every later processing step (median, window, fingerprint) can be changed and re-run offline. Its rules are:
+
+\begin{itemize}
+  \item \textbf{One row per frame.} Each frame captured by one node becomes one CSV row with the node's own capture time (UTC, millisecond precision) and its RSSI in that node's column; the other three columns are \texttt{NULL}. No median, mean, smoothing or WCL is applied, no missing value is invented, and no row is created when no frame arrived.
+  \item \textbf{Runs.} A run is labelled with the cell and a run number, e.g. \texttt{Z1\_run01}; measuring the same cell again in the same session gives \texttt{Z1\_run02}, also after a restart of the gateway. Runs are never merged in the file.
+  \item \textbf{Capture time decides.} A frame is labelled with the run only if its \emph{capture} time lies inside the 30\,s of the run; frames that arrive late are still accepted during a receive wait of 3\,s, which does not extend the measurement.
+  \item \textbf{Readiness.} A run can only start if all four nodes have sent recent data, are NTP-synchronized and use the selected session.
+  \item \textbf{Status.} A run is \emph{Completed} if it ended normally, all four nodes contributed frames and no interruption (node not ready, new queue or batch drops) was recorded; otherwise it is \emph{Partial}. Partial runs keep all their frames but are excluded from the fingerprint map.
+  \item \textbf{Duplicates.} A chunk received twice (same node, epoch and chunk index) is written once; distinct frames with the same RSSI and time are all kept.
+\end{itemize}
+
+\Cref{fig:runstate} shows the life cycle of a run.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={draw, rounded corners=6pt, align=center, minimum height=10mm, minimum width=24mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=8mm and 24mm]
+    \node[st] (m) {Measuring\\(30\,s)};
+    \node[st, right=of m] (r) {Receiving\\(3\,s wait)};
+    \node[st, right=of r, fill=green!10, yshift=8mm] (c) {Completed};
+    \node[st, right=of r, fill=red!8, yshift=-8mm] (p) {Partial};
+    \draw[->] (m) -- node[above, font=\scriptsize]{end time} (r);
+    \draw[->] (r.east) -- (c.west) node[pos=0.45, above left, font=\scriptsize]{4 nodes, no drop};
+    \draw[->] (r.east) -- (p.west) node[pos=0.45, below left, font=\scriptsize]{otherwise};
+    \draw[->] (m.south) |- node[pos=0.75, below, font=\scriptsize]{gateway stopped or crashed} (p.west);
+  \end{tikzpicture}
+  \caption{Life cycle of a collection run.}
+  \label{fig:runstate}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Dataset CSV: one row per frame (example rows from run \texttt{Z1\_run02}, room 302).}
+  \label{tab:csv}
+  \small
+  \begin{tabular}{lllrrrr}
+    \toprule
+    session & timestamp (UTC) & Zone & ESP01 & ESP02 & ESP03 & ESP04 \\
+    \midrule
+    morning & 2026-11-28T05:48:49.011Z & Z1\_run02 & NULL & NULL & $-57$ & NULL \\
+    morning & 2026-11-28T05:48:49.030Z & Z1\_run02 & NULL & NULL & NULL & $-65$ \\
+    morning & 2026-11-28T05:48:49.042Z & Z1\_run02 & NULL & $-66$ & NULL & NULL \\
+    morning & 2026-11-28T05:48:49.379Z & Z1\_run02 & $-52$ & NULL & NULL & NULL \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The last column of the file, \texttt{Vector RSSI}, repeats the four values as a JSON list. Next to the dataset, \texttt{\_runs.csv} stores the metadata of every run: identifier, cell, run number, true cell centre, start and end time, room geometry and node positions, status and number of frames per node.
+
+\subsection{Real-Time Mode: Epoch Reconstruction}
+
+Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one bucket, which is closed when every node has delivered all its chunks or after a timeout of 1.8\,s. For each node the median, mean, minimum, maximum and median absolute deviation of the target's RSSI are computed. Each epoch receives a quality status (\cref{tab:epochstatus}); only \emph{complete} epochs, in which all four nodes heard the target, are localized (``strict 4'' mode), and the counters of every status are reported in \texttt{/health}.
+
+\begin{table}[H]
+  \centering
+  \caption{Quality status of a reconstructed epoch, in order of checking.}
+  \label{tab:epochstatus}
+  \small
+  \begin{tabular}{p{0.2\textwidth} p{0.7\textwidth}}
+    \toprule
+    Status & Condition \\
+    \midrule
+    \texttt{missing\_chunk} & A node announced more chunks than were received \\
+    \texttt{missing\_node} & Fewer than four nodes reported, or the target was not heard by all four \\
+    \texttt{unsynced} & At least one node had no NTP time \\
+    \texttt{low\_overlap} & Different epoch lengths, or sniff windows overlapping by less than 600\,ms \\
+    \texttt{empty\_target} & No frame of the target in the epoch \\
+    \texttt{complete} & All checks passed; the RSSI vector $\mathbf{v}_t = (r_{1,t}, \dots, r_{4,t})$ of medians is emitted \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Real-Time Mode: WCL and EMA}
+
+\Cref{fig:rtbranch} shows the real-time localization. WCL (\cref{eq:wcl}) is computed on $\mathbf{v}_t$ with the nodes at the corners of the configured room, then the EMA of \cref{eq:ema} smooths the point of each device; the EMA state is reset when more than 3 epochs are missing, and late epochs are ignored. The zone shown follows the smoothed point. Both the raw WCL point and the smoothed point are sent to the dashboard and written to \texttt{localization.csv} with the RSSI vector, packet counts, confidence and overlap, so that a live session can be analysed afterwards.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+      st/.style={draw, rounded corners=3pt, align=center, minimum height=12mm, text width=22mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=4mm]
+    \node[st, fill=gray!10, text width=30mm] (v) {$\mathbf{v}_t$, e.g.\\{\scriptsize $[-51, -62, -70, -58]$}};
+    \node[st, right=of v, text width=26mm] (w) {$w_i = 10^{(r_i - r_{\max})/10}$};
+    \node[st, right=of w] (c) {Weighted centroid (raw point)};
+    \node[st, right=of c, text width=27mm] (e) {EMA\\$0.35\,\hat{p}_t + 0.65\,P_{t-1}$};
+    \node[st, right=of e, fill=green!8, text width=27mm] (d) {Zone, dashboard,\\{\scriptsize\texttt{localization.csv}}};
+    \foreach \u/\x in {v/w,w/c,c/e,e/d} \draw[->] (\u) -- (\x);
+    \draw[->, dashed] (c.south) -- ++(0,-6mm) -| node[pos=0.25, below, font=\scriptsize]{raw point (orange)} (d.south);
+  \end{tikzpicture}}%
+  \caption{Real-time localization in the gateway: raw WCL point (orange) and WCL + EMA point (blue).}
+  \label{fig:rtbranch}
+\end{figure}
+
+\subsection{Target Selection}
+
+Localization and collection use only the target device. The gateway derives the target token from \texttt{TARGET\_DEVICE\_MAC} and the shared salt (or takes \texttt{TARGET\_DEVICE\_TOKEN} directly). If no target is configured, a source is used only when it is the only one in the epoch; with \texttt{LOCALIZE\_TARGET\_ONLY=false} every device is localized.
+
+\section{Bayes Fingerprint Localization Design}
+
+The WCL estimate of the gateway is not accurate enough for desks (\cref{chap:eval}). Desk-level localization is therefore done by a Bayes fingerprint module that works on the raw frames recorded in collection mode.
+
+\subsection{Localization Pipeline}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={draw, rounded corners=3pt, align=center, minimum height=12mm, text width=24mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=5mm]
+    \node[st] (a) {Packets\\(5--26 per s per node)};
+    \node[st, right=of a] (b) {Median of each second, per node};
+    \node[st, right=of b] (c) {Mean of 10 s window $\rightarrow \mathbf{r}$};
+    \node[st, right=of c, fill=orange!12] (d) {$D_c^2$, $w_c$ for all desks (\cref{eq:position})};
+    \node[st, right=of d, fill=green!8] (e) {$(\hat{x},\hat{y})$ and nearest desk};
+    \foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[->] (\u) -- (\v);
+    \node[st, below=10mm of d, fill=gray!10] (m) {Fingerprint map $\mathbf{F}_c$ (25 desks)};
+    \draw[->] (m) -- (d);
+  \end{tikzpicture}
+  \caption{Data flow from raw packets to a desk estimate.}
+  \label{fig:pipeline}
+\end{figure}
+
+Packets arrive irregularly, so they are aggregated in three levels (\cref{fig:pipeline}): the median of the packets of one node in one second, the mean over a 10\,s sliding window, and, for the map, the mean of the windows recorded at a desk. The median protects against single outlier packets; the window follows the sliding-window summary of RADAR~\cite{bahl2000radar}.
+
+\subsection{Fingerprint Map and Test Protocol}
+
+For every desk the phone is left 30\,s. The first half of the first run builds the fingerprint $\mathbf{F}_c$; the second half is kept for testing (``same run''), and any later run of the same desk is a ``re-measured'' test. Test data are therefore never part of the map. The true desk position is used only to compute the error after the estimate is made.
+
+\subsection{Choice of \texorpdfstring{$\sigma$}{sigma}}
+\label{sec:design-sigma}
+
+In \cref{eq:likelihood}, $\sigma$ is the standard deviation of the RSSI of the correct desk around its fingerprint. It must be close to that natural variation, so that the correct desk is not rejected, and much smaller than the difference between neighbouring desks, so that they can be told apart. The measured values are 1.2--1.4\,dB per node for the same desk and about 7.6--7.7\,dB between neighbouring desks (\cref{fig:devhist}). $\sigma = 1.5$\,dB was chosen on the first dataset, before the examination rooms were measured, and kept fixed for all rooms.
+
+\section{Interface, Storage, and Integration Design}
+
+\subsection{REST and WebSocket Interface}
+
+The dashboard talks to the gateway only through HTTP and WebSocket (\cref{tab:restapi}). Every real-time result and epoch quality record of a session is broadcast on \texttt{/ws/v1/sessions/\{id\}}.
+
+\begin{table}[H]
+  \centering
+  \caption{Endpoints of the localization gateway.}
+  \label{tab:restapi}
+  \small
+  \begin{tabular}{p{0.44\textwidth} p{0.46\textwidth}}
+    \toprule
+    Endpoint & Purpose \\
+    \midrule
+    \texttt{GET /health} & Mode, CSV paths, broker link, epoch counters, nodes, filter \\
+    \texttt{GET /api/v1/nodes} & Node status (online, session, last message) \\
+    \texttt{GET /api/v1/epochs/quality} & Last epoch quality records \\
+    \texttt{GET, POST /api/v1/room} & Room size, cell size and zone grid \\
+    \texttt{GET /api/v1/mode} & Collection or real-time mode \\
+    \texttt{GET /api/v1/collection} & Node readiness, active run, run list \\
+    \texttt{POST /api/v1/measurements} & Start a 30\,s run in a cell \\
+    \texttt{GET /api/v1/collection/samples} & Latest raw frames (up to 200) \\
+    \texttt{GET /api/v1/dataset/export} & Download the raw CSV of a session or run \\
+    \texttt{GET /api/v1/localization/latest} & Last real-time results \\
+    \texttt{WS /ws/v1/sessions/\{id\}} & Real-time results and epoch quality \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Storage}
+
+The localization gateway uses plain CSV files instead of a database (\cref{tab:files}): they can be opened in any tool, copied to the analysis scripts and committed with the experiment. Every batch of rows is flushed and synchronized to disk immediately, and the runs file is rewritten through a temporary file and an atomic rename, so that a crash loses at most the batch being written. At start-up the gateway re-reads the files, continues the run numbering and marks runs that were still \emph{Measuring} or \emph{Receiving} as \emph{Partial}.
+
+\begin{table}[H]
+  \centering
+  \caption{Files written by the localization gateway.}
+  \label{tab:files}
+  \small
+  \begin{tabular}{p{0.28\textwidth} p{0.3\textwidth} p{0.32\textwidth}}
+    \toprule
+    File & Columns & Content \\
+    \midrule
+    \texttt{COLLECTION\_CSV\_PATH} & session, timestamp, Zone, ESP01--04 RSSI, Vector RSSI & One row per captured frame \\
+    \texttt{<dataset>\_runs.csv} & measurement\_id, details\_json & Run metadata, status, frame counts \\
+    \texttt{REALTIME\_CSV\_PATH} & timestamp, session, Zone, x\_m, y\_m, details\_json & One row per real-time estimate \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Dashboard}
+
+The dashboard (\cref{sec:impl-dash}) draws the room with the four nodes at the corners and the zone grid. In collection mode it shows the readiness of each node, the cell selection with its true centre, a confirmation box, the run progress and status, the run history and the latest raw frames, with a button to download the raw CSV. In real-time mode it shows the raw WCL point in orange and the WCL + EMA point in blue with their zones.

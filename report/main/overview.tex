@@ -1,0 +1,64 @@
+% !TeX root = ../main.tex
+% ============================================================
+% CHAPTER 1: INTRODUCTION
+% ============================================================
+
+\chapter{Introduction}
+
+\section{Background and Motivation}
+
+Smartphones, smart watches and other wireless devices make it easy to receive answers during a written examination. Invigilators can only check what they see, and a phone in a pocket or under a desk is easy to hide. Every such device, however, transmits radio-frequency (RF) frames from time to time: a phone with Wi-Fi switched on sends probe requests and data frames even when the screen is off, and a phone used as a hotspot transmits beacons continuously. These frames can be received by low-cost receivers and used both to \emph{detect} that an unknown device is present in the room and to \emph{localize} it, that is, to estimate where in the room, and ideally on which desk, it is.
+
+This project builds such a system from four ESP32 boards placed at the corners of the room. The boards capture the received signal strength indicator (RSSI) of nearby Wi-Fi transmitters and send it over MQTT to a gateway on a laptop. The gateway records labelled raw data and shows a real-time position on a web dashboard; a Bayes fingerprint module built on the recorded data finds the desk of the device, and a detection gateway decides whether a transmitter is allowed.
+
+\section{Problem Statement}
+
+Three problems have to be solved together:
+
+\begin{itemize}
+  \item \textbf{Acquisition.} Capture the RSSI of the target device at four synchronized receivers and deliver it to a central computer without losing packets or mixing up time windows.
+  \item \textbf{Detection.} Separate legitimate transmitters (access points, the invigilator's devices, the nodes themselves) from unknown ones, using only what the passive receivers observe. In the current prototype the nodes follow a configured target MAC; separating unknown devices automatically is left to future work.
+  \item \textbf{Localization.} Estimate the position of a transmitter accurately enough to point at a small area of the room, and finally at a single desk. In an examination room desks are about 1.2--1.8\,m apart, so an error of more than about 1\,m is not useful.
+\end{itemize}
+
+Localization from RSSI is difficult indoors. Walls, furniture and people reflect and block the signal (multipath and shadowing), so the RSSI measured by a node does not decrease smoothly with distance. The project therefore implemented and compared four families of methods on the same data: a geometric method without training (weighted centroid localization, WCL, with EMA smoothing), a physical model (RSSI-to-distance calibration and multilateration), machine-learning regression (MLP, Extra Trees, Random Forest, $k$NN), and a probabilistic fingerprint (Bayes).
+
+\section{Research Objectives and Tasks}
+
+The objective is a working prototype that detects unknown Wi-Fi devices in an examination room and localizes them as precisely as possible. The tasks are:
+
+\begin{enumerate}
+  \item Design the ESP32 firmware: promiscuous sniffing, target filtering, time synchronization, epoch windows and MQTT publishing, configurable from a web page without reflashing.
+  \item Build four nodes and a repeatable way to fix them on the walls.
+  \item Implement the gateway: MQTT ingestion, a collection mode that records every original frame to CSV, epoch reconstruction and a real-time WCL + EMA mode with a dashboard.
+  \item Collect labelled RSSI datasets: a $4.3 \times 4.2$\,m room divided into 0.3\,m cells, and two real examination rooms with 25 desks each.
+  \item Select a desk-level localization method: compare WCL, multilateration, regression models and a Bayes fingerprint, justify the chosen formula from the literature and from measured data.
+\end{enumerate}
+
+\section{Research Object, Scope, and Limitations}
+
+The object of study is the passive detection and localization of 2.4\,GHz Wi-Fi transmitters with four ESP32 receivers. The experiments use a small room of $4.3 \times 4.2$\,m and two examination rooms of about $8.7 \times 8.7$\,m with 25 two-seat desks, the nodes at the four corners, and one phone model (Oppo A58). In localization experiments the phone acts as a hotspot and the nodes follow its MAC address (BSSID). Bluetooth-only devices and devices with the radio switched off are outside the scope. Fingerprint and learning methods require data measured in the room beforehand.
+
+\section{Research and Development Methodology}
+
+The work followed an iterative, data-driven process (\cref{fig:timeline}). A first prototype with WCL was built and shown live; a collection mode was then added to record labelled data, which allowed the regression models and the multilateration model to be compared offline in a small room; the gateway was then simplified to store raw frames in CSV, the examination rooms were measured desk by desk, and the Bayes fingerprint was selected and justified from the literature and from measured statistics. Parameters were fixed on earlier data and kept for later rooms, so that results in a new room are a fair test.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      ph/.style={draw, rounded corners=3pt, align=center, text width=24mm, minimum height=15mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=4mm]
+    \node[ph] (a) {\textbf{Prototype}\\firmware, MQTT, WCL + EMA, dashboard};
+    \node[ph, right=of a] (b) {\textbf{Dataset}\\collection mode, 182 cells, 6\,975 vectors};
+    \node[ph, right=of b] (c) {\textbf{Models}\\multilateration, MLP / trees / $k$NN, Bayes};
+    \node[ph, right=of c] (d) {\textbf{Exam rooms}\\raw-frame CSV, 25 desks, Bayes fingerprint};
+    \node[ph, right=of d, fill=orange!10] (e) {\textbf{Deployment}\\node mounting, report};
+    \foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[->] (\u) -- (\v);
+  \end{tikzpicture}
+  \caption{Development stages of the project.}
+  \label{fig:timeline}
+\end{figure}
+
+\section{Organization of the Report}
+
+\Cref{chap:theory} presents RSSI, MQTT and the localization methods with the papers they are based on. \Cref{chap:design} describes the requirements and the design of the firmware, the gateway and its two modes, the Bayes fingerprint and the detection logic. \Cref{chap:impl} explains the implementation of every component. \Cref{chap:eval} reports the experiments: the preliminary comparison in a small room, the quality of the collected data, the results in the examination rooms and the analysis of the chosen parameters. \Cref{chap:concl} concludes and lists future work.

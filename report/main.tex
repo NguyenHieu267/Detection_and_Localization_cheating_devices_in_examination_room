@@ -1,0 +1,236 @@
+% ============================================================
+% MAIN FILE: MAIN.TEX
+% PROJECT: DETECTION AND LOCALIZATION OF CHEATING DEVICES IN EXAMINATION ROOMS
+% ============================================================
+
+\documentclass[final]{hcmut-thesis}
+
+% ============================================================
+% PACKAGES
+% ============================================================
+
+% Mathematics
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% Cross-references
+\usepackage[nameinlink]{cleveref}
+
+% Figures: graphicx and caption are already loaded by hcmut-thesis.cls.
+\usepackage{float}
+
+% Tables
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+
+% Diagrams and colour
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+\usepackage{xcolor}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, columns=fullflexible, keepspaces=true,
+  numbers=left, numberstyle=\tiny\color{gray}, frame=single, rulecolor=\color{gray!50},
+  keywordstyle=\color{blue!60!black}\bfseries, commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black}, showstringspaces=false, upquote=true}
+\newcommand{\pending}[1]{\textcolor{red}{[TODO: #1]}}
+
+% ============================================================
+% CHAPTER FORMATTING (MEMOIR CLASS)
+% ============================================================
+
+\chapterstyle{default}
+
+% Chapter spacing
+\setlength{\beforechapskip}{0pt}
+\setlength{\midchapskip}{6pt}
+\setlength{\afterchapskip}{20pt}
+
+% Chapter label: "Chapter 1"
+\renewcommand*{\chapnamefont}{%
+  \normalfont\fontsize{16}{20}\selectfont\bfseries
+}
+
+% Chapter number
+\renewcommand*{\chapnumfont}{%
+  \normalfont\fontsize{16}{20}\selectfont\bfseries
+}
+
+% Chapter title
+\renewcommand*{\chaptitlefont}{%
+  \normalfont\fontsize{20}{24}\selectfont\bfseries
+}
+
+% ============================================================
+% SECTION AND SUBSECTION FORMATTING
+% ============================================================
+
+% Section: 1.1
+\setsecheadstyle{%
+  \normalfont\fontsize{14}{18}\selectfont\bfseries
+}
+
+% Subsection: 1.1.1
+\setsubsecheadstyle{%
+  \normalfont\fontsize{12}{16}\selectfont\bfseries
+}
+
+% Subsubsection: 1.1.1.1
+\setsubsubsecheadstyle{%
+  \normalfont\fontsize{12}{16}\selectfont\bfseries
+}
+
+% Spacing before and after sections
+\setbeforesecskip{-1.2\baselineskip}
+\setaftersecskip{0.5\baselineskip}
+\setbeforesubsecskip{-1.0\baselineskip}
+\setaftersubsecskip{0.4\baselineskip}
+
+% ============================================================
+% PARAGRAPH FORMATTING
+% ============================================================
+
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+
+% Improve text justification and line breaking
+\hyphenpenalty=1500
+\exhyphenpenalty=1500
+\emergencystretch=1em
+
+% ============================================================
+% THESIS / PROJECT INFORMATION
+% ============================================================
+
+% Edit the fields below to match your project and faculty requirements.
+\reporttype{Computer Engineering Project}
+
+\title{
+  Detection and Localization of Cheating Devices in Examination Rooms
+}
+
+\defcouncil{Council 2CC -- Computer Engineering}
+
+\supervisor{
+  Dr. Nguyen Hoa Hung
+}
+
+\councilchair{Dr. Vo Tuan Binh}
+\secretary{MSc. Tran Hong Tai}
+\councilmember{MSc. Nguyen Cao Tri}
+
+\stuname{
+  Nguyen Hieu (2352327) \\
+            & Vo Minh Quan (2353022) \\
+            & Phan Nguyen Tien Dat (2352241)
+}
+
+% Optional class commands, when needed:
+% \deptname{[Department / Faculty Name]}
+% \stumajor{[Major / Program Name]}
+% \reportplace{Ho Chi Minh City}
+% \reporttime{[Month Year]}
+
+% ============================================================
+% DOCUMENT
+% ============================================================
+
+\begin{document}
+
+% ============================================================
+% COVER PAGE
+% ============================================================
+
+\coverpage
+
+% ============================================================
+% FRONT MATTER
+% ============================================================
+
+\frontmatter
+
+% Table of contents
+\tableofcontents
+\clearpage
+
+% List of tables
+\listoftables
+\clearpage
+
+% List of figures
+\listoffigures
+\clearpage
+
+% ============================================================
+% MAIN CONTENT
+% ============================================================
+
+\mainmatter
+
+% Number headings down to subsubsection.
+% Change to subsection if your report does not need a deeper level.
+\setsecnumdepth{subsubsection}
+
+% Show headings down to subsection in the table of contents.
+\settocdepth{subsection}
+
+% ============================================================
+% CHAPTER 1: INTRODUCTION
+% ============================================================
+
+\include{main/overview}
+
+% ============================================================
+% CHAPTER 2: THEORETICAL BACKGROUND AND RELATED WORK
+% ============================================================
+
+\include{main/theory}
+
+% ============================================================
+% CHAPTER 3: SYSTEM ANALYSIS AND DESIGN
+% ============================================================
+
+\include{main/sys-design}
+
+% ============================================================
+% CHAPTER 4: SYSTEM IMPLEMENTATION
+% ============================================================
+
+\include{main/implementation}
+
+% ============================================================
+% CHAPTER 5: EXPERIMENTAL RESULTS AND EVALUATION
+% ============================================================
+
+\include{main/eval}
+
+% ============================================================
+% CHAPTER 6: CONCLUSION AND FUTURE WORK
+% ============================================================
+
+\include{main/conclusion}
+
+% ============================================================
+% REFERENCES
+% ============================================================
+
+\cleardoublepage
+
+\bibliographystyle{plain}
+\bibliography{refs/references}
+
+% ============================================================
+% APPENDIX
+% ============================================================
+
+\appendix
+
+\include{main/appendix}
+
+% ============================================================
+% BACK MATTER
+% ============================================================
+
+\backmatter
+
+\end{document}

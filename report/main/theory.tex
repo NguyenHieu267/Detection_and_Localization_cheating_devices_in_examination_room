@@ -1,0 +1,211 @@
+% !TeX root = ../main.tex
+% ============================================================
+% CHAPTER 2: THEORETICAL BACKGROUND AND RELATED WORK
+% ============================================================
+
+\chapter{Theoretical Background and Related Work}
+\label{chap:theory}
+
+\section{Fundamental Concepts}
+
+\subsection{Received Signal Strength Indicator}
+
+The RSSI is the power of a received frame, reported in dBm. Under ideal conditions it follows the log-distance path-loss model
+\begin{equation}
+  \mathrm{RSSI}(d) = P_0 - 10\,n\,\log_{10}\!\left(\frac{d}{d_0}\right) + X_\sigma ,
+  \label{eq:pathloss}
+\end{equation}
+where $P_0$ is the power at the reference distance $d_0$, $n$ is the path-loss exponent and $X_\sigma$ is a zero-mean random term caused by shadowing and multipath. Indoors, $X_\sigma$ is large: in our rooms the distance to a node explains only about 20--25\,\% of the variance of the RSSI, and the node next to the phone is sometimes the weakest of the four (\cref{sec:eval-why}). This is the main reason why methods based only on \cref{eq:pathloss} perform poorly.
+
+\subsection{Passive Wi-Fi Sniffing}
+
+In promiscuous mode a Wi-Fi radio passes every frame it hears to the application, together with the transmitter MAC address and the RSSI. A phone sends tens of frames per second when it is active and still sends probe requests when idle, so each node receives several packets per second from the same device. The ESP32 supports promiscuous mode and has a 2.4\,GHz radio with a PCB antenna~\cite{espressif_esp32}.
+
+\subsection{MQTT}
+
+MQTT is a lightweight publish/subscribe protocol for constrained devices~\cite{oasis_mqtt311}. The nodes publish their observations to a broker on per-node topics, and the gateway subscribes to all of them.
+
+\section{Related Technologies and Tools}
+
+\begin{table}[H]
+  \centering
+  \caption{Main technologies used in the project.}
+  \label{tab:tech}
+  \begin{tabular}{p{0.24\textwidth} p{0.66\textwidth}}
+    \toprule
+    Technology & Role in the project \\
+    \midrule
+    ESP32-S (NodeMCU-32S) & Sniffer node: captures Wi-Fi frames of the target and timestamps them \\
+    Arduino-ESP32, FreeRTOS, PlatformIO & Firmware framework, tasks and queues, build and upload \\
+    SNTP & Common clock for the four nodes, so that epochs are aligned \\
+    PubSubClient, ArduinoJson & MQTT client and JSON encoding on the node \\
+    MQTT (Mosquitto) & Transport of node observations to the gateway \\
+    Python, FastAPI & Gateway service, REST API and WebSocket push to the dashboard \\
+    Pydantic & Strict validation of every MQTT message \\
+    CSV files & Raw frames, runs and real-time results \\
+    NumPy, pandas, scikit-learn, SciPy & Training, multilateration solver, offline analysis \\
+    WebSocket, HTML/JavaScript & Real-time dashboard with the room grid \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Algorithms and Methods}
+\label{sec:theory-methods}
+
+\subsection{RSSI Fingerprinting}
+
+Fingerprinting avoids the path-loss model. In an \emph{off-line} phase the RSSI vector $\mathbf{F}_c = (F_{c,1},\dots,F_{c,M})$ received by the $M$ nodes is recorded at every reference location $c$ (here, every desk). In the \emph{on-line} phase a new vector $\mathbf{r} = (r_1,\dots,r_M)$ is compared with all fingerprints. RADAR~\cite{bahl2000radar} introduced this idea as \emph{nearest neighbour(s) in signal space} (NNSS), using the Euclidean distance
+\begin{equation}
+  D_c = \sqrt{\sum_{i=1}^{M} \left(r_i - F_{c,i}\right)^2 } ,
+  \label{eq:nnss}
+\end{equation}
+and choosing the location that minimizes it (Section~4 of~\cite{bahl2000radar}). The same paper summarizes the samples received during a sliding time window by their mean, and shows that averaging the coordinates of several nearest neighbours can be closer to the true position than any single neighbour (Section~4.1.2 of~\cite{bahl2000radar}).
+
+\subsection{Bayesian Location Estimation}
+\label{sec:theory-bayes}
+
+Roos et al.~\cite{roos2002probabilistic} and the Horus system~\cite{youssef2005horus} turn fingerprinting into a probabilistic estimate. By Bayes' rule, the posterior probability of location $c$ given the observation $\mathbf{r}$ is
+\begin{equation}
+  P(c \mid \mathbf{r}) = \frac{P(\mathbf{r} \mid c)\,P(c)}{\sum_{k} P(\mathbf{r} \mid k)\,P(k)} .
+  \label{eq:bayes}
+\end{equation}
+With a uniform prior $P(c)$, the posterior is determined by the likelihood alone (Section~2 of~\cite{roos2002probabilistic}; Section~5.3 of~\cite{youssef2005horus}). If the RSSI at each node is modelled as Gaussian around the fingerprint with the same standard deviation $\sigma$ (the Gaussian kernel of~\cite{roos2002probabilistic}, Section~4; the Gaussian model of~\cite{youssef2005horus}, Section~3.4), and the nodes are independent,
+\begin{equation}
+  P(\mathbf{r} \mid c) \propto \prod_{i=1}^{M} \exp\!\left(-\frac{(r_i - F_{c,i})^2}{2\sigma^2}\right)
+  = \exp\!\left(-\frac{D_c^2}{2\sigma^2}\right),
+  \label{eq:likelihood}
+\end{equation}
+which links the probabilistic model directly to the RADAR distance of \cref{eq:nnss}. Finally, instead of the most likely location, the expected value of the location under the posterior is used (Eq.~(2) of~\cite{roos2002probabilistic}; the ``center of mass'' of~\cite{youssef2005horus}, Section~3.5.1):
+\begin{equation}
+  \hat{x} = \sum_c w_c\,x_c, \qquad \hat{y} = \sum_c w_c\,y_c, \qquad
+  w_c = \frac{\exp\!\left(-D_c^2/2\sigma^2\right)}{\sum_k \exp\!\left(-D_k^2/2\sigma^2\right)} .
+  \label{eq:position}
+\end{equation}
+Equations~\eqref{eq:nnss}--\eqref{eq:position} form the Bayes fingerprint method selected for the examination rooms. Its only parameter is $\sigma$, the standard deviation of the RSSI around the fingerprint; none of the papers prescribes a value, so it is chosen from measured data in \cref{sec:design-sigma}.
+
+\subsection{Weighted Centroid Localization and EMA Smoothing}
+\label{sec:theory-wcl}
+
+WCL needs no training. The position is the average of the node coordinates $\mathbf{p}_i$, weighted by the received power relative to the strongest node:
+\begin{equation}
+  \hat{\mathbf{p}} = \frac{\sum_i w_i\,\mathbf{p}_i}{\sum_i w_i}, \qquad w_i = 10^{\,g\,(r_i - \max_j r_j)/10} .
+  \label{eq:wcl}
+\end{equation}
+With $g = 1$ the weight is the linear power ratio, so the strongest node has weight 1 and a node 10\,dB weaker has weight 0.1. The result always lies inside the quadrilateral of the nodes and is pulled towards the strongest one; it is correct only if a nearer node always receives a stronger signal. The ``improved WCL'' variant uses $g = 0.5$ on the maximum RSSI. Because single estimates jump from second to second, the real-time branch smooths them with an exponential moving average (EMA)
+\begin{equation}
+  \mathbf{P}_t = \alpha\,\hat{\mathbf{p}}_t + (1-\alpha)\,\mathbf{P}_{t-1}, \qquad \alpha = 0.35 ,
+  \label{eq:ema}
+\end{equation}
+so that the newest estimate has 35\,\% of the weight and older estimates decay geometrically.
+
+\subsection{RSSI-to-Distance Calibration and Multilateration}
+\label{sec:theory-mlat}
+
+Multilateration converts the RSSI at each node into a distance and finds the point that agrees best with all distances. Instead of the fixed model of \cref{eq:pathloss}, a monotonic quadratic model is fitted per node on labelled data,
+\begin{equation}
+  \log_{10} d_i = a_i R^2 + b_i R + c_i, \qquad 2a_iR + b_i \leq 0 \text{ on the calibrated RSSI range},
+  \label{eq:calib}
+\end{equation}
+where the constraint guarantees that a stronger RSSI never gives a larger distance. RSSI outside the calibrated range is clipped. The calibration RMSE $\sigma_i$ of each node gives its weight $w_i = 1/\sigma_i^2$. The position minimizes the weighted squared range error inside the room $\Omega$:
+\begin{equation}
+  (x^*, y^*) = \arg\min_{(x,y)\in\Omega} \sum_{i=1}^{4} w_i \left[\sqrt{(x-x_i)^2 + (y-y_i)^2} - d_i\right]^2 .
+  \label{eq:mlat}
+\end{equation}
+The solver is started from a linear estimate obtained by subtracting the circle equation of node 1 from the others, which removes $x^2$ and $y^2$:
+\begin{equation}
+  2(x_i - x_1)\,x + 2(y_i - y_1)\,y = d_1^2 - d_i^2 + x_i^2 + y_i^2 - x_1^2 - y_1^2 .
+\end{equation}
+\Cref{fig:mlatflow} summarizes the pipeline.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      st/.style={draw, rounded corners=3pt, align=center, minimum height=12mm, text width=21mm, font=\footnotesize, fill=blue!6},
+      >=Stealth, node distance=4mm]
+    \node[st] (a) {Median RSSI per node};
+    \node[st, right=of a] (b) {Clip to calibrated range};
+    \node[st, right=of b] (c) {$d_i = 10^{a_iR^2 + b_iR + c_i}$};
+    \node[st, right=of c] (d) {Linear initial estimate};
+    \node[st, right=of d, fill=orange!12] (e) {Weighted NLLS, $w_i = 1/\sigma_i^2$, bounded to room};
+    \node[st, below=7mm of e, fill=green!8] (f) {$(x^*, y^*)$, zone, range residuals};
+    \foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[->] (\u) -- (\v);
+  \end{tikzpicture}
+  \caption{Multilateration pipeline.}
+  \label{fig:mlatflow}
+\end{figure}
+
+A small range residual does not imply a small position error: if all distances are biased in the same way, the solver can fit them well at a wrong point.
+
+\subsection{Supervised Regression}
+\label{sec:theory-ml}
+
+Learning methods treat localization as regression from RSSI features to the coordinates $(x, y)$ of the labelled position. Windows of 10 consecutive one-second vectors are summarized by 12 features: for each node the median RSSI, its standard deviation and the share of seconds in which the node heard the device (\cref{tab:features}). Missing values are imputed with the median and features are standardized. Four regressors from scikit-learn are compared:
+
+\begin{itemize}
+  \item \textbf{$k$NN}: distance-weighted average of the 5 nearest training windows.
+  \item \textbf{Extra Trees} and \textbf{Random Forest}: 180 trees, minimum 2 samples per leaf.
+  \item \textbf{MLP} (\cref{fig:mlp}): a network $12 \rightarrow 64 \rightarrow 32 \rightarrow 2$ with ReLU activations, trained with Adam (learning rate $10^{-3}$, L2 penalty 2.0, early stopping), on standardized inputs and targets.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[>=Stealth, font=\footnotesize,
+      neu/.style={circle, draw, minimum size=4.2mm, inner sep=0, fill=blue!10},
+      lay/.style={draw, rounded corners=3pt, align=center, text width=21mm, minimum height=9mm, fill=gray!8}]
+    \foreach \i in {1,...,6} \node[neu] (i\i) at (0,-\i*0.55) {};
+    \foreach \i in {1,...,5} \node[neu, fill=orange!15] (h\i) at (2.6,-0.3-\i*0.6) {};
+    \foreach \i in {1,...,4} \node[neu, fill=orange!15] (g\i) at (4.8,-0.6-\i*0.6) {};
+    \node[neu, fill=green!15] (o1) at (6.8,-1.6) {}; \node[neu, fill=green!15] (o2) at (6.8,-2.4) {};
+    \foreach \a in {1,...,6} \foreach \b in {1,...,5} \draw[gray!50] (i\a) -- (h\b);
+    \foreach \a in {1,...,5} \foreach \b in {1,...,4} \draw[gray!50] (h\a) -- (g\b);
+    \foreach \a in {1,...,4} \foreach \b in {1,2} \draw[gray!50] (g\a) -- (o\b);
+    \node[right] at (o1.east) {$\hat{x}$}; \node[right] at (o2.east) {$\hat{y}$};
+    \node[align=center] at (0,0.35) {Input\\12 features};
+    \node[align=center] at (2.6,0.35) {Hidden 1\\64, ReLU};
+    \node[align=center] at (4.8,0.35) {Hidden 2\\32, ReLU};
+    \node[align=center] at (6.8,0.35) {Output\\2 (linear)};
+    \node[lay] at (-2.6,-1.9) {Median imputer\\+ standard scaler};
+    \draw[->] (-1.3,-1.9) -- (-0.4,-1.9);
+  \end{tikzpicture}
+  \caption{MLP regressor $12 \rightarrow 64 \rightarrow 32 \rightarrow 2$ (Adam, L2 penalty 2.0, early stopping).}
+  \label{fig:mlp}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Features computed from a window of 10 one-second RSSI vectors.}
+  \label{tab:features}
+  \begin{tabular}{p{0.3\textwidth} p{0.1\textwidth} p{0.5\textwidth}}
+    \toprule
+    Feature & Count & Meaning \\
+    \midrule
+    Median RSSI per node & 4 & Typical signal level, robust to outliers \\
+    Standard deviation per node & 4 & Stability of the signal in the window \\
+    Observed ratio per node & 4 & Share of seconds in which the node heard the device \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+These models output any coordinate in the room, so they can interpolate between training positions, but they are not tied to a single labelled position the way a fingerprint match is.
+
+\section{Related Research and Existing Solutions}
+
+\begin{table}[H]
+  \centering
+  \caption{Related work and what this project takes from it.}
+  \label{tab:related}
+  \begin{tabular}{p{0.24\textwidth} p{0.33\textwidth} p{0.33\textwidth}}
+    \toprule
+    Work & Main idea & Used in this project \\
+    \midrule
+    RADAR~\cite{bahl2000radar} & Off-line fingerprint map; nearest neighbour in signal space; averaging $k$ neighbours & Fingerprint map, distance $D_c$, sliding-window mean, error distance \\
+    Roos et al.~\cite{roos2002probabilistic} & Bayesian posterior over locations; Gaussian kernel; expected location & Likelihood $\exp(-D^2/2\sigma^2)$, uniform prior, $\hat{x} = \sum w_c x_c$ \\
+    Horus~\cite{youssef2005horus} & Probabilistic RSSI model per location; center of mass of candidates & Gaussian model, normalized weights \\
+    WCL & Weighted average of node positions by received power & Real-time branch of the prototype, with EMA \\
+    Multilateration & RSSI $\rightarrow$ distance, least-squares intersection & Monotonic per-node calibration, weighted NLLS \\
+    Learning-based fingerprinting & Regression from RSSI features to position & MLP, Extra Trees, Random Forest, $k$NN \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Compared with these systems, the present work (i) uses a single $\sigma$ for all nodes instead of a per-node distribution, because only 30\,s of data per desk are available; (ii) summarizes packets by the median of each second before the sliding-window mean; (iii) builds the map per examination desk rather than on a regular grid; and (iv) reports, in addition to the error in metres, whether the correct desk is found.

@@ -1,0 +1,24 @@
+# Cac file phu duoc LaTeX tao tu dong
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.synctex
+
+# File he thong macOS
+.DS_Store
+
+# File tam
+*.bak
+*.tmp
+*~
+
+# VS Code workspace state (keep checked-in .vscode settings)
+.vscode/*.log

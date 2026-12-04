@@ -1,0 +1,37 @@
+% !TeX root = ../main.tex
+% ============================================================
+% CHAPTER 6: CONCLUSION AND FUTURE WORK
+% ============================================================
+
+\chapter{Conclusion and Future Work}
+\label{chap:concl}
+
+\section{Summary of Work and Achievements}
+
+\begin{itemize}
+  \item \textbf{Acquisition.} An ESP32 firmware was written that sniffs the frames of a target device in promiscuous mode, timestamps them with an SNTP-synchronized clock, groups them in 1000\,ms epochs with a 700\,ms sniff window, and publishes them over MQTT in chunks, with drop counters and a web configuration page so that one image serves all nodes.
+  \item \textbf{Hardware.} Four nodes were built and mounted identically on acrylic plates with suction cups, with the antenna in open air.
+  \item \textbf{Gateway.} A FastAPI gateway records every original frame of labelled 30\,s runs to CSV with run numbering, status and crash-safe writes, rebuilds strict four-node epochs, localizes the device in real time with WCL + EMA and shows everything on a web dashboard.
+  \item \textbf{Data.} A 182-cell dataset in a $4.3 \times 4.2$\,m room and raw-frame datasets of 88 runs in two examination rooms (25 desks each, 82 Completed runs) were collected.
+  \item \textbf{Localization.} WCL + EMA, RSSI-distance multilateration, four regression models (MLP, Extra Trees, Random Forest, $k$NN) and a Bayes fingerprint were compared on the same data. The MLP is the best for positions outside the map (0.95\,m); the Bayes fingerprint, derived from RADAR~\cite{bahl2000radar}, Roos et al.~\cite{roos2002probabilistic} and Horus~\cite{youssef2005horus} with a single parameter $\sigma = 1.5$\,dB chosen from measured statistics, is the best for mapped positions: 0.25\,m in the first room and 0.05--0.35\,m with 93--98\,\% correct desks in the examination rooms.
+\end{itemize}
+
+\section{Limitations}
+
+\begin{itemize}
+  \item Fingerprint and learning methods need data measured in each room, and the fingerprint becomes less accurate as the signal drifts over time (one of three late re-measurements moved to the neighbouring desk).
+  \item Only one phone model, acting as a hotspot, was tested, in empty rooms.
+  \item The Bayes desk estimate runs offline on the collected CSV; the live view still uses WCL + EMA. Automatic detection of unknown devices (whitelist and alerts) is not part of the current system.
+  \item The first-room grid (15 columns of 0.3\,m) is slightly wider than the 4.3\,m room, and the multilateration model assumes nodes and phone in the same plane.
+  \item Node ESP04 was reported to receive irregularly during collection; the run statistics (\cref{fig:frames}) do not show it as consistently weaker. \pending{Dat: conclusion of the ESP04 investigation.}
+\end{itemize}
+
+\section{Future Work}
+
+\begin{itemize}
+  \item Add the Bayes desk estimate to the real-time mode of the gateway (fingerprint map loaded from the collected CSV) and add automatic detection of unknown devices (whitelist of legitimate sources, alerts), so that every unknown source is localized to a desk automatically.
+  \item Cross-day test: build the map of room 401 from 18 November and test on all 25 desks of 28 November; rebuild or merge maps just before an examination.
+  \item Combine methods: use the Bayes fingerprint for desks and the MLP when no fingerprint matches well.
+  \item Test several phone models, phones as clients rather than hotspots, and an occupied room.
+  \item Add OTA updates, move to the 800/200\,ms epoch timing, and investigate self-calibration of multilateration from node-to-node RSSI.
+\end{itemize}
