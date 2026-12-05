@@ -3,7 +3,7 @@
 % PROJECT: DETECTION AND LOCALIZATION OF CHEATING DEVICES IN EXAMINATION ROOMS
 % ============================================================
 
-\documentclass[final]{hcmut-thesis}
+\documentclass[final,oneside]{hcmut-thesis}
 
 % ============================================================
 % PACKAGES
@@ -109,20 +109,18 @@
   Detection and Localization of Cheating Devices in Examination Rooms
 }
 
-\defcouncil{Council 2CC -- Computer Engineering}
+\semester{Semester 261 \quad Academic year 2026--2027}
 
-\supervisor{
-  Dr. Nguyen Hoa Hung
-}
+\defcouncil{2CC KTMT}
 
-\councilchair{Dr. Vo Tuan Binh}
-\secretary{MSc. Tran Hong Tai}
-\councilmember{MSc. Nguyen Cao Tri}
+\supervisor{PhD. NGUYEN HOA HUNG}
+
+\reviewer{\pending{reviewer name}}
 
 \stuname{
-  Nguyen Hieu (2352327) \\
-            & Vo Minh Quan (2353022) \\
-            & Phan Nguyen Tien Dat (2352241)
+  STUDENT 1: NGUYEN HIEU -- 2352327\\
+  STUDENT 2: VO MINH QUAN -- 2353022\\
+  STUDENT 3: PHAN NGUYEN TIEN DAT -- 2352241
 }
 
 % Optional class commands, when needed:
@@ -148,109 +146,11 @@
 % ============================================================
 
 \frontmatter
+\pagestyle{plain}
 
-% In the front matter, let each unnumbered chapter start on the next page.
-% memoir's \openany also changes \clearforchapter to use \clearpage,
-% preventing blank verso pages between Declaration, Acknowledgements and Abstract.
-\openany
-
-% ------------------------------------------------------------
-% DECLARATION
-% ------------------------------------------------------------
-
-\chapter*{Declaration}
-\addcontentsline{toc}{chapter}{Declaration}
-
-We hereby declare that this report, entitled \textit{Detection and Localization of
-Cheating Devices in Examination Rooms}, was prepared by our group as part of the
-Computer Engineering Project at Ho Chi Minh City University of Technology.
-
-The work presented in this report is based on the system design, implementation,
-experiments, and analysis carried out by our group. Ideas, methods, figures, and
-materials obtained from other sources have been acknowledged through appropriate
-citations and references. Experimental results are presented as obtained, and the
-limitations of the implemented system are stated in the report.
-
-We take responsibility for the content of this report and declare that, to the best
-of our knowledge, it does not knowingly contain plagiarized material or fabricated
-experimental results.
-
-\vspace{1.5em}
-\noindent\textbf{Students:}
-\begin{itemize}
-  \item Nguyen Hieu (2352327)
-  \item Vo Minh Quan (2353022)
-  \item Phan Nguyen Tien Dat (2352241)
-\end{itemize}
-
-\noindent Ho Chi Minh City, December 2026.
-
-% ------------------------------------------------------------
-% ACKNOWLEDGEMENTS
-% ------------------------------------------------------------
-
-\chapter*{Acknowledgements}
-\addcontentsline{toc}{chapter}{Acknowledgements}
-
-We would like to express our sincere gratitude to our supervisor, Dr. Nguyen Hoa
-Hung, for his guidance, supervision, and constructive feedback throughout the
-completion of this project. His support was valuable in shaping the project
-objectives, refining the system design, and reviewing our experimental work.
-
-We also wish to thank the members of Council 2CC -- Computer Engineering:
-Dr. Vo Tuan Binh, MSc. Tran Hong Tai, and MSc. Nguyen Cao Tri, for taking the time
-to review and evaluate our work.
-
-Finally, we are grateful to the Faculty of Computer Science and Engineering and
-Ho Chi Minh City University of Technology for the academic environment in which
-we carried out this project. We also thank everyone who encouraged and supported
-us during the development of this work.
-
-% ------------------------------------------------------------
-% ABSTRACT
-% ------------------------------------------------------------
-
-\chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
-
-This project investigates a passive Wi-Fi sensing system for monitoring and
-localizing wireless devices in examination rooms. The prototype uses four ESP32
-sniffer nodes installed at the corners of a room. Each node captures received
-signal strength indicator (RSSI) measurements from a configured target device in
-Wi-Fi promiscuous mode, synchronizes its clock through SNTP, organizes samples
-into one-second epochs, and publishes the observations to a central gateway over
-MQTT. The FastAPI gateway validates incoming messages, stores original frames
-from labelled measurement runs in CSV files, reconstructs synchronized
-measurements, and provides a web dashboard. Its current real-time localization
-mode uses weighted centroid localization (WCL) with exponential moving average
-(EMA) smoothing.
-
-To select a suitable desk-level localization method, the project evaluates WCL,
-RSSI-to-distance multilateration, four regression models (MLP, Extra Trees,
-Random Forest, and k-nearest neighbours), and a Bayesian RSSI fingerprint. The
-evaluation uses a 182-cell dataset collected in a 4.3 m by 4.2 m room, together
-with measurements from 25 desks in each of two examination rooms. The
-examination-room datasets contain 88 measurement runs, of which 82 were marked
-Completed. With a 10-second RSSI window and a fixed Gaussian parameter of
-\(\sigma = 1.5\,\mathrm{dB}\), the Bayes fingerprint achieves a mean error of
-0.35 m and a 93\% correct-desk rate in room 401, and 0.05 m and 98\%,
-respectively, in room 302 during same-run tests. The MLP performs best among the
-evaluated methods for positions outside the fingerprint map, with a mean error
-of 0.95 m in the held-out-cell evaluation.
-
-The results show that RSSI fingerprinting can provide accurate desk-level
-estimates when the target position is represented in a map measured for that
-room. However, fingerprint-based methods require prior room measurements and
-can be affected by changes in the radio environment over time. The current
-prototype follows a configured target MAC address; automatic identification of
-unknown devices and live integration of the Bayes desk estimate remain future
-work. Therefore, the implemented system demonstrates passive data acquisition
-and localization, rather than a complete automatic cheating-device detection
-solution.
-
-\vspace{1em}
-\noindent\textbf{Keywords:} passive Wi-Fi sniffing, ESP32, RSSI, MQTT, indoor
-localization, Bayesian fingerprinting, examination-room monitoring.
+% Declaration, acknowledgements and abstract (faculty order)
+\input{main/frontmatter}
+\clearpage
 
 % Table of contents
 \tableofcontents
@@ -268,9 +168,8 @@ localization, Bayesian fingerprinting, examination-room monitoring.
 % MAIN CONTENT
 % ============================================================
 
-% Restore the template's open-right behavior for the numbered chapters.
-\openright
 \mainmatter
+\pagestyle{fancy}
 
 % Number headings down to subsubsection.
 % Change to subsection if your report does not need a deeper level.

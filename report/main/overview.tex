@@ -5,6 +5,9 @@
 
 \chapter{Introduction}
 
+In this chapter, the motivation, the problem, the objectives and the scope of the project are presented, together with the development method and the outline of the report.
+
+
 \section{Background and Motivation}
 
 Smartphones, smart watches and other wireless devices make it easy to receive answers during a written examination. Invigilators can only check what they see, and a phone in a pocket or under a desk is easy to hide. Every such device, however, transmits radio-frequency (RF) frames from time to time: a phone with Wi-Fi switched on sends probe requests and data frames even when the screen is off, and a phone used as a hotspot transmits beacons continuously. These frames can be received by low-cost receivers and used both to \emph{detect} that an unknown device is present in the room and to \emph{localize} it, that is, to estimate where in the room, and ideally on which desk, it is.
@@ -62,3 +65,7 @@ The work followed an iterative, data-driven process (\cref{fig:timeline}). A fir
 \section{Organization of the Report}
 
 \Cref{chap:theory} presents RSSI, MQTT and the localization methods with the papers they are based on. \Cref{chap:design} describes the requirements and the design of the firmware, the gateway and its two modes, the Bayes fingerprint and the detection logic. \Cref{chap:impl} explains the implementation of every component. \Cref{chap:eval} reports the experiments: the preliminary comparison in a small room, the quality of the collected data, the results in the examination rooms and the analysis of the chosen parameters. \Cref{chap:concl} concludes and lists future work.
+
+\section{Chapter Conclusion}
+
+This chapter explained why a phone hidden in an examination room can be found through its Wi-Fi frames, defined the three problems of acquisition, detection and localization, and set the objective of locating a device at desk level with four ESP32 nodes. \Cref{chap:theory} introduces the background needed to reach that objective.

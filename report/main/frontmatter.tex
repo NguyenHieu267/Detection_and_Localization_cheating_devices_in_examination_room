@@ -1,0 +1,143 @@
+% !TeX root = ../main.tex
+% ============================================================
+% FRONT MATTER (order follows the faculty guideline and sample reports)
+% ============================================================
+
+\chapter*{Instructor's Signature}
+\thispagestyle{plain}
+
+\vspace{2cm}
+\noindent Date: \rule{6cm}{0.4pt}
+
+\vspace{5cm}
+\begin{flushright}
+\begin{tabular}{c}
+  [Nguyen Hoa Hung] (Instructor) \\
+  Faculty of Computer Science and Engineering
+\end{tabular}
+\end{flushright}
+
+\chapter{Declaration of Authenticity}
+
+We declare that we solely conducted this project, under the supervision of PhD. Nguyen Hoa Hung at the Faculty of Computer Science and Engineering, Vietnam National University -- Ho Chi Minh City University of Technology.
+
+All data reported here were measured by the project team, and all results were computed from these data without alteration. We have taken care to properly acknowledge and document all external sources and references used in the project.
+
+If there is any instance of plagiarism, we are ready to accept the consequences. Ho Chi Minh City University of Technology -- Vietnam National University HCMC will not be held responsible for any copyright violations that may have occurred during our work.
+
+\vspace{1cm}
+\begin{flushright}
+\begin{tabular}{c}
+  Ho Chi Minh City, \the\year \\
+  \textbf{Authors} \\[2pt]
+  Nguyen Hieu \\
+  Vo Minh Quan \\
+  Phan Nguyen Tien Dat
+\end{tabular}
+\end{flushright}
+
+\chapter{Member Contributions}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{l l}
+    \toprule
+    Student name & Student ID \\
+    \midrule
+    Nguyen Hieu & 2352327 \\
+    Vo Minh Quan & 2353022 \\
+    Phan Nguyen Tien Dat & 2352241 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{General / shared contributions}
+\begin{itemize}
+  \item Designed the overall system together: four ESP32 sniffer nodes, MQTT transport and a FastAPI gateway.
+  \item Collected the labelled datasets in the small room and in examination rooms 401 and 302 (C4).
+  \item Co-authored the report.
+\end{itemize}
+
+\paragraph{Nguyen Hieu (2352327)}
+\begin{itemize}
+  \item Maintained the project repository and completed the firmware and gateway code (collection mode with raw-frame CSV storage, real-time WCL + EMA, dashboard).
+  \item Prepared figures and screenshots of the system for the report.
+  \item \pending{Hieu: confirm or complete this list.}
+\end{itemize}
+
+\paragraph{Vo Minh Quan (2353022)}
+\begin{itemize}
+  \item Derived the Bayes fingerprint localization formula from RADAR, Roos et al.\ and Horus, and justified its single parameter $\sigma = 1.5$\,dB and the per-second median from measured data.
+  \item Implemented the Bayes fingerprint module (\texttt{localization/}) that estimates the desk and measures the error from the gateway CSV files, and verified every step in an Excel workbook.
+  \item Compared the Bayes fingerprint with WCL, $k$NN and the MLP in rooms 401 and 302 and analysed the signal drift between sessions.
+\end{itemize}
+
+\paragraph{Phan Nguyen Tien Dat (2352241)}
+\begin{itemize}
+  \item Designed the wall mounting of the nodes (acrylic plate with M4 suction cups) and compared three mounting options.
+  \item Investigated the irregular reception of node ESP04 with serial traces.
+  \item \pending{Dat: confirm or complete this list.}
+\end{itemize}
+
+\vspace{1cm}
+\begin{flushright}
+\begin{tabular}{c}
+  Ho Chi Minh City, \the\year \\
+  \textbf{Authors} \\[2pt]
+  Nguyen Hieu \\
+  Vo Minh Quan \\
+  Phan Nguyen Tien Dat
+\end{tabular}
+\end{flushright}
+
+\chapter{Acknowledgement}
+
+We would like to express our sincere gratitude to our supervisor, Dr. Nguyen Hoa Hung, for his guidance, supervision, and constructive feedback throughout the completion of this project. His support was valuable in shaping the project objectives, refining the system design, and reviewing our experimental work.
+
+We also wish to thank the members of Council 2CC -- Computer Engineering: Dr. Vo Tuan Binh, MSc. Tran Hong Tai, and MSc. Nguyen Cao Tri, for taking the time to review and evaluate our work.
+
+Finally, we are grateful to the Faculty of Computer Science and Engineering and Ho Chi Minh City University of Technology for the academic environment in which we carried out this project. We also thank everyone who encouraged and supported us during the development of this work.
+
+
+\chapter{Abstract}
+
+This project investigates a passive Wi-Fi sensing system for monitoring and localizing wireless devices in examination rooms. The prototype uses four ESP32 sniffer nodes installed at the corners of a room. Each node captures received signal strength indicator (RSSI) measurements from a configured target device in Wi-Fi promiscuous mode, synchronizes its clock through SNTP, organizes samples into one-second epochs, and publishes the observations to a central gateway over MQTT. The FastAPI gateway validates incoming messages, stores original frames from labelled measurement runs in CSV files, reconstructs synchronized measurements, and provides a web dashboard. Its current real-time localization mode uses weighted centroid localization (WCL) with exponential moving average (EMA) smoothing.
+
+To select a suitable desk-level localization method, the project evaluates WCL, RSSI-to-distance multilateration, four regression models (MLP, Extra Trees, Random Forest, and $k$-nearest neighbours), and a Bayesian RSSI fingerprint. The evaluation uses a 182-cell dataset collected in a $4.3 \times 4.2$\,m room, together with measurements from 25 desks in each of two examination rooms. The examination-room datasets contain 88 measurement runs, of which 82 were marked Completed. With a 10-second RSSI window and a fixed Gaussian parameter of $\sigma = 1.5$\,dB, the Bayes fingerprint achieves a mean error of 0.35\,m and a 93\,\% correct-desk rate in room 401, and 0.05\,m and 98\,\%, respectively, in room 302 during same-run tests. The MLP performs best among the evaluated methods for positions outside the fingerprint map, with a mean error of 0.95\,m in the held-out-cell evaluation.
+
+The results show that RSSI fingerprinting can provide accurate desk-level estimates when the target position is represented in a map measured for that room. However, fingerprint-based methods require prior room measurements and can be affected by changes in the radio environment over time. The current prototype follows a configured target MAC address; automatic identification of unknown devices and live integration of the Bayes desk estimate remain future work. Therefore, the implemented system demonstrates passive data acquisition and localization, rather than a complete automatic cheating-device detection solution.
+
+\vspace{0.5cm}
+\noindent\textbf{Keywords:} passive Wi-Fi sniffing, ESP32, RSSI, MQTT, indoor localization, Bayesian fingerprinting, examination-room monitoring.
+
+\chapter{List of Abbreviations}
+
+\begin{longtable}{p{0.2\textwidth} p{0.7\textwidth}}
+  \toprule
+  Abbreviation & Definition \\
+  \midrule
+  \endhead
+  API & Application Programming Interface \\
+  AP & Access Point \\
+  BSSID & Basic Service Set Identifier (MAC address of an access point or hotspot) \\
+  CSV & Comma-Separated Values \\
+  EMA & Exponential Moving Average \\
+  FreeRTOS & Free Real-Time Operating System \\
+  JSON & JavaScript Object Notation \\
+  $k$NN & $k$-Nearest Neighbours \\
+  MAC & Medium Access Control (address) \\
+  MAD & Median Absolute Deviation \\
+  MLP & Multilayer Perceptron \\
+  MQTT & Message Queuing Telemetry Transport \\
+  NLLS & Nonlinear Least Squares \\
+  NNSS & Nearest Neighbour(s) in Signal Space \\
+  NTP / SNTP & (Simple) Network Time Protocol \\
+  NVS & Non-Volatile Storage \\
+  OTA & Over-The-Air (firmware update) \\
+  REST & Representational State Transfer \\
+  RMS(E) & Root Mean Square (Error) \\
+  RSSI & Received Signal Strength Indicator \\
+  UTC & Coordinated Universal Time \\
+  WCL & Weighted Centroid Localization \\
+  \bottomrule
+\end{longtable}

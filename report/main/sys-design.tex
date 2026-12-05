@@ -6,6 +6,9 @@
 \chapter{System Analysis and Design}
 \label{chap:design}
 
+This chapter states the requirements and describes the architecture, the hardware and mounting, the firmware, the gateway with its two operating modes, and the design of the Bayes fingerprint localization.
+
+
 \section{System Requirements}
 
 \begin{table}[H]
@@ -442,3 +445,7 @@ The localization gateway uses plain CSV files instead of a database (\cref{tab:f
 \subsection{Dashboard}
 
 The dashboard (\cref{sec:impl-dash}) draws the room with the four nodes at the corners and the zone grid. In collection mode it shows the readiness of each node, the cell selection with its true centre, a confirmation box, the run progress and status, the run history and the latest raw frames, with a button to download the raw CSV. In real-time mode it shows the raw WCL point in orange and the WCL + EMA point in blue with their zones.
+
+\section{Chapter Conclusion}
+
+This chapter designed a system in which the nodes capture the target's frames with synchronized timestamps, the gateway either records every original frame of labelled runs or shows a real-time WCL + EMA position, and the Bayes fingerprint estimates the desk from the recorded data with $\sigma = 1.5$\,dB. \Cref{chap:impl} describes how each part was implemented.

@@ -66,6 +66,8 @@
 \newcommand{\councilchair}[1]{\renewcommand{\@councilchair}{#1}}
 \newcommand{\@councilmember}{Member}
 \newcommand{\councilmember}[1]{\renewcommand{\@councilmember}{#1}}
+\newcommand{\@semester}{Semester}
+\newcommand{\semester}[1]{\renewcommand{\@semester}{#1}}
 \newcommand{\@reviewer}{Reviewer}
 \newcommand{\reviewer}[1]{\renewcommand{\@reviewer}{#1}}
 
@@ -170,29 +172,33 @@
     \vfill
     \includegraphics[scale=0.4]{graphics/hcmut.png}
     \vfill
+    REPORT
+
     \MakeUppercase{\@reporttype}
+
+    {\mdseries\MakeUppercase{\@semester}}
     \vfill
     {\fontsize{20}{24}\selectfont
     \MakeUppercase{\parbox[c]{0.8\linewidth}{\centering\@title}}}
     \vfill
-    {\mdseries Major: \@stumajor}
+    MAJOR: \MakeUppercase{\@stumajor}
   \end{center}
   \vfill
-  \hfill\parbox[t]{13cm}{
+  \hfill\parbox[t]{13.5cm}{
     \begin{tabular}{@{}l l@{}}
       COUNCIL: & \@defcouncil \\
-      SUPERVISOR: & \@supervisor \\
-      CHAIR: & \@councilchair \\
-      SECRETARY: & \@secretary \\
-      MEMBER: & \@councilmember \\[4pt]
-      \multicolumn{2}{c}{---o0o---} \\[4pt]
-      STUDENTS: & \@stuname \\
+      SUPERVISOR(s): & \@supervisor \\
+      REVIEWER(s): & \@reviewer \\
     \end{tabular}
+
+    \hspace*{5cm}---o0o---
+
+    \@stuname
   }
   \vfill
   \mdseries
   \begin{center}
-    \MakeUppercase{\@reportplace, \@reporttime}
+    \MakeUppercase{\@reportplace, \the\year}
   \end{center}
   \normalsize
   \cleardoublepage

@@ -6,6 +6,9 @@
 \chapter{System Implementation}
 \label{chap:impl}
 
+This chapter describes the tools, the hardware set-up and the implementation of the firmware, the gateway, the dashboard and the Bayes fingerprint module.
+
+
 \section{Development Environment and Tools}
 
 \begin{table}[H]
@@ -163,3 +166,7 @@ To make every number verifiable, the complete calculation for rooms 401 and 302 
 \section{System Integration and Testing}
 
 The localization system was run end to end in two examination rooms: four nodes, broker and gateway in collection mode recorded 57 runs on 28 November (55 Completed) and 31 runs on 18 November, which are the datasets of \cref{chap:eval}. The Bayes fingerprint module was then run on these CSV files and its results were checked against the Excel workbook. \pending{Hieu: add the Bayes desk estimate to the real-time mode and test it live.}
+
+\section{Chapter Conclusion}
+
+This chapter implemented the design with an ESP32 firmware configurable from a web page, a FastAPI gateway that stores raw frames safely in CSV and shows real-time positions, and a Bayes fingerprint module whose results are verified in Excel. \Cref{chap:eval} evaluates the system with the collected data.

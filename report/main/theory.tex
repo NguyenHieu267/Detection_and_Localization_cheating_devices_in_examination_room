@@ -6,6 +6,9 @@
 \chapter{Theoretical Background and Related Work}
 \label{chap:theory}
 
+This chapter introduces RSSI, passive Wi-Fi sniffing and MQTT, then the localization methods compared in this project and the papers on which the Bayes fingerprint is based.
+
+
 \section{Fundamental Concepts}
 
 \subsection{Received Signal Strength Indicator}
@@ -209,3 +212,7 @@ These models output any coordinate in the room, so they can interpolate between 
 \end{table}
 
 Compared with these systems, the present work (i) uses a single $\sigma$ for all nodes instead of a per-node distribution, because only 30\,s of data per desk are available; (ii) summarizes packets by the median of each second before the sliding-window mean; (iii) builds the map per examination desk rather than on a regular grid; and (iv) reports, in addition to the error in metres, whether the correct desk is found.
+
+\section{Chapter Conclusion}
+
+This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits WCL and multilateration, and derived the Bayes fingerprint of \cref{eq:position} from RADAR, Roos et al.\ and Horus, with a single parameter $\sigma$. \Cref{chap:design} turns these ideas into a system design.
