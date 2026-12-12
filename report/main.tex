@@ -106,21 +106,19 @@
 \reporttype{Computer Engineering Project}
 
 \title{
-  Detection and Localization of Cheating Devices in Examination Rooms
+  An RF Sensor Network for detection and Localization of Cheating Devices in Examination Rooms
 }
 
-\semester{Semester 261 \quad Academic year 2026--2027}
+\semester{Semester 261 Academic year 2026--2027}
 
-\defcouncil{2CC KTMT}
+\defcouncil{2CC Computer Engineering Project}
 
-\supervisor{PhD. NGUYEN HOA HUNG}
-
-\reviewer{\pending{reviewer name}}
+\supervisor{PhD. NGUYỄN HÒA HƯNG}
 
 \stuname{
-  STUDENT 1: NGUYEN HIEU -- 2352327\\
-  STUDENT 2: VO MINH QUAN -- 2353022\\
-  STUDENT 3: PHAN NGUYEN TIEN DAT -- 2352241
+  \textbf{STUDENT 1:} & NGUYỄN HIẾU -- 2352327 \\
+  \textbf{STUDENT 2:} & VÕ MINH QUÂN -- 2353022 \\
+  \textbf{STUDENT 3:} & PHAN NGUYỄN TIẾN ĐẠT -- 2352241
 }
 
 % Optional class commands, when needed:
@@ -148,20 +146,20 @@
 \frontmatter
 \pagestyle{plain}
 
-% Declaration, acknowledgements and abstract (faculty order)
+% Signature, declaration, contributions, acknowledgment, abstract, glossary (template order)
 \input{main/frontmatter}
 \clearpage
 
 % Table of contents
-\tableofcontents
+\tableofcontents*
 \clearpage
 
 % List of tables
-\listoftables
+\listoftables*
 \clearpage
 
 % List of figures
-\listoffigures
+\listoffigures*
 \clearpage
 
 % ============================================================
@@ -185,34 +183,35 @@
 \include{main/overview}
 
 % ============================================================
-% CHAPTER 2: THEORETICAL BACKGROUND AND RELATED WORK
+% CHAPTER 2: THEORETICAL BACKGROUND
 % ============================================================
 
 \include{main/theory}
 
 % ============================================================
-% CHAPTER 3: SYSTEM ANALYSIS AND DESIGN
+% CHAPTER 3: SYSTEM DESIGN AND IMPLEMENTATION
+% (sys-design.tex inputs implementation.tex at its end)
 % ============================================================
 
 \include{main/sys-design}
 
 % ============================================================
-% CHAPTER 4: SYSTEM IMPLEMENTATION
-% ============================================================
-
-\include{main/implementation}
-
-% ============================================================
-% CHAPTER 5: EXPERIMENTAL RESULTS AND EVALUATION
+% CHAPTER 4: EXPERIMENT AND EVALUATION
 % ============================================================
 
 \include{main/eval}
 
 % ============================================================
-% CHAPTER 6: CONCLUSION AND FUTURE WORK
+% CHAPTER 5: CONCLUSION
 % ============================================================
 
 \include{main/conclusion}
+
+% ============================================================
+% CHAPTER 6: PLAN FOR PHASE 2
+% ============================================================
+
+\include{main/phase2}
 
 % ============================================================
 % REFERENCES
@@ -229,7 +228,7 @@
 
 \appendix
 
-\include{main/appendix}
+% \include{main/appendix}
 
 % ============================================================
 % BACK MATTER

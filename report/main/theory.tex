@@ -3,10 +3,10 @@
 % CHAPTER 2: THEORETICAL BACKGROUND AND RELATED WORK
 % ============================================================
 
-\chapter{Theoretical Background and Related Work}
+\chapter{Theoretical Background}
 \label{chap:theory}
 
-This chapter introduces RSSI, passive Wi-Fi sniffing and MQTT, then the localization methods compared in this project and the papers on which the Bayes fingerprint is based.
+\textit{This chapter introduces RSSI, passive Wi-Fi sniffing and MQTT, then the localization methods compared in this project and the papers on which the Bayes fingerprint is based.}
 
 
 \section{Fundamental Concepts}
@@ -85,21 +85,6 @@ which links the probabilistic model directly to the RADAR distance of \cref{eq:n
   \label{eq:position}
 \end{equation}
 Equations~\eqref{eq:nnss}--\eqref{eq:position} form the Bayes fingerprint method selected for the examination rooms. Its only parameter is $\sigma$, the standard deviation of the RSSI around the fingerprint; none of the papers prescribes a value, so it is chosen from measured data in \cref{sec:design-sigma}.
-
-\subsection{Weighted Centroid Localization and EMA Smoothing}
-\label{sec:theory-wcl}
-
-WCL needs no training. The position is the average of the node coordinates $\mathbf{p}_i$, weighted by the received power relative to the strongest node:
-\begin{equation}
-  \hat{\mathbf{p}} = \frac{\sum_i w_i\,\mathbf{p}_i}{\sum_i w_i}, \qquad w_i = 10^{\,g\,(r_i - \max_j r_j)/10} .
-  \label{eq:wcl}
-\end{equation}
-With $g = 1$ the weight is the linear power ratio, so the strongest node has weight 1 and a node 10\,dB weaker has weight 0.1. The result always lies inside the quadrilateral of the nodes and is pulled towards the strongest one; it is correct only if a nearer node always receives a stronger signal. The ``improved WCL'' variant uses $g = 0.5$ on the maximum RSSI. Because single estimates jump from second to second, the real-time branch smooths them with an exponential moving average (EMA)
-\begin{equation}
-  \mathbf{P}_t = \alpha\,\hat{\mathbf{p}}_t + (1-\alpha)\,\mathbf{P}_{t-1}, \qquad \alpha = 0.35 ,
-  \label{eq:ema}
-\end{equation}
-so that the newest estimate has 35\,\% of the weight and older estimates decay geometrically.
 
 \subsection{RSSI-to-Distance Calibration and Multilateration}
 \label{sec:theory-mlat}
@@ -191,6 +176,11 @@ Learning methods treat localization as regression from RSSI features to the coor
 
 These models output any coordinate in the room, so they can interpolate between training positions, but they are not tied to a single labelled position the way a fingerprint match is.
 
+\subsection{MLP Classifier}
+\label{sec:theory-mlpcls}
+
+When the possible positions are a fixed set of desks, localization can also be treated as \emph{classification}. The MLP classifier uses the same 12 features and hidden layers as the regressor of \cref{fig:mlp}, but its output layer has one unit per desk with a softmax, so it returns a probability for each desk, and the desk with the highest probability is the estimate. It is trained with the cross-entropy loss on the windows of the fingerprint map. In this project it is the secondary method, compared with the Bayes fingerprint on the same windows.
+
 \section{Related Research and Existing Solutions}
 
 \begin{table}[H]
@@ -204,15 +194,14 @@ These models output any coordinate in the room, so they can interpolate between 
     RADAR~\cite{bahl2000radar} & Off-line fingerprint map; nearest neighbour in signal space; averaging $k$ neighbours & Fingerprint map, distance $D_c$, sliding-window mean, error distance \\
     Roos et al.~\cite{roos2002probabilistic} & Bayesian posterior over locations; Gaussian kernel; expected location & Likelihood $\exp(-D^2/2\sigma^2)$, uniform prior, $\hat{x} = \sum w_c x_c$ \\
     Horus~\cite{youssef2005horus} & Probabilistic RSSI model per location; center of mass of candidates & Gaussian model, normalized weights \\
-    WCL & Weighted average of node positions by received power & Real-time branch of the prototype, with EMA \\
     Multilateration & RSSI $\rightarrow$ distance, least-squares intersection & Monotonic per-node calibration, weighted NLLS \\
-    Learning-based fingerprinting & Regression from RSSI features to position & MLP, Extra Trees, Random Forest, $k$NN \\
+    Learning-based fingerprinting & Regression or classification from RSSI features to position & MLP classifier as the secondary method \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 Compared with these systems, the present work (i) uses a single $\sigma$ for all nodes instead of a per-node distribution, because only 30\,s of data per desk are available; (ii) summarizes packets by the median of each second before the sliding-window mean; (iii) builds the map per examination desk rather than on a regular grid; and (iv) reports, in addition to the error in metres, whether the correct desk is found.
 
-\section{Chapter Conclusion}
+\section{Summary}
 
-This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits WCL and multilateration, and derived the Bayes fingerprint of \cref{eq:position} from RADAR, Roos et al.\ and Horus, with a single parameter $\sigma$. \Cref{chap:design} turns these ideas into a system design.
+This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits multilateration, and derived the Bayes fingerprint of \cref{eq:position} from RADAR, Roos et al.\ and Horus, with a single parameter $\sigma$. \Cref{chap:design} turns these ideas into a system design.

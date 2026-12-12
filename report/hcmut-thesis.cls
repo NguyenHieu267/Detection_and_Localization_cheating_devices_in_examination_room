@@ -5,9 +5,9 @@
 \ProcessOptions\relax
 \LoadClass[12pt,a4paper]{memoir}
 
-% English-language template: no VnTeX dependency.
-% T1 is the standard font encoding for pdfLaTeX with Latin-script text.
-\RequirePackage[T1]{fontenc}
+% pdfLaTeX (MiKTeX): UTF-8 input, Times font. T5 encoding lets the
+% Vietnamese names (Nguyễn, Hiếu, Đạt, ...) print with their diacritics.
+\RequirePackage[T1,T5]{fontenc}
 \RequirePackage[utf8]{inputenc}
 \RequirePackage{anyfontsize,mathptmx}
 
@@ -16,28 +16,15 @@
 \RequirePackage[center]{caption}
 
 \RequirePackage{fancyhdr,hyperref}
-\RequirePackage[super,square,sort]{natbib}
+\RequirePackage[numbers,square,sort]{natbib}
 
 % Change to [english,vietnamese] to use Vietnamese labels
 \RequirePackage[english]{babel}
 
 % Custom commands
-\newcommand{\Month}{
-  \ifcase \the\month
-  \or January
-  \or February
-  \or March
-  \or April
-  \or May
-  \or June
-  \or July
-  \or August
-  \or September
-  \or October
-  \or November
-  \or December
-  \fi
-}
+\newcommand{\Month}{%
+  \ifcase\month\or January\or February\or March\or April\or May\or June%
+  \or July\or August\or September\or October\or November\or December\fi}
 
 \newcommand{\@upperuniname}{Vietnam National University Ho Chi Minh City}
 \newcommand{\@uniname}{Ho Chi Minh City University of Technology}
@@ -68,8 +55,6 @@
 \newcommand{\councilmember}[1]{\renewcommand{\@councilmember}{#1}}
 \newcommand{\@semester}{Semester}
 \newcommand{\semester}[1]{\renewcommand{\@semester}{#1}}
-\newcommand{\@reviewer}{Reviewer}
-\newcommand{\reviewer}[1]{\renewcommand{\@reviewer}{#1}}
 
 \newcommand{\@stuname}{STUDENT:\ H (xxxxxxx)}
 \newcommand{\stuname}[1]{\renewcommand{\@stuname}{#1}}
@@ -77,7 +62,7 @@
 \newcommand{\@reportplace}{Ho Chi Minh City}
 \newcommand{\reportplace}[1]{\renewcommand{\@reportplace}{#1}}
 
-\newcommand{\@reporttime}{\Month \the\year}
+\newcommand{\@reporttime}{\Month\ \the\year}
 \newcommand{\reporttime}[1]{\renewcommand{\@reporttime}{#1}}
 
 % Configurations
@@ -87,9 +72,7 @@
   paper=a4paper,
   left=3cm,
   right=2cm,
-  vmargin=2cm,
-  includeheadfoot=true,
-  headheight=30pt
+  vmargin=2cm
 }
 
 \renewcommand{\large}{\fontsize{15}{15}\selectfont}
@@ -112,42 +95,22 @@
 \hypersetup{
   colorlinks=true,
   linkcolor=black,
-  citecolor=red,
-  urlcolor=blue
+  citecolor=black,
+  urlcolor=black
 }
 
-\renewcommand{\headrulewidth}{0.3pt}
-\renewcommand{\footrulewidth}{0pt}
-
+% Template style: no running header, page number at the bottom centre.
 \pagestyle{fancy}
 \fancyhf{}
-
-% ============================================================
-% HEADER AND FOOTER
-% ============================================================
-
-\pagestyle{fancy}
-\fancyhf{}
-
-% Display chapter title instead of section title
-\if@twoside
-  \fancyhead[EL,OR]{\bfseries\nouppercase\leftmark}
-\else
-  \fancyhead[R]{\bfseries\nouppercase\leftmark}
-\fi
-
-% Page number at the bottom center
 \fancyfoot[C]{\thepage}
-
-\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrulewidth}{0pt}
 \renewcommand{\footrulewidth}{0pt}
-
-\fancyfoot[C]{\thepage}
 
 % Custom pages and sections
+% Cover page laid out like the faculty template (DACNGD1_Template/sections/cover-page.tex).
+% \stuname takes table rows: \textbf{STUDENT 1:} & Name -- ID \\ ...
 \def\coverpage{
   \pagestyle{empty}
-  \fontsize{15}{18}\selectfont\bfseries
 
   \begin{tikzpicture}[remember picture,overlay]
     \draw[line width=3pt](
@@ -156,49 +119,51 @@
     $(current page.south east) + (-2.0cm,2.0cm)$
     );
     \draw[line width=1pt](
-    $(current page.north west) + (2.9cm,-1.9cm)$
+    $(current page.north west) + (3.1cm,-2.1cm)$
     ) rectangle (
-    $(current page.south east) + (-1.9cm,1.9cm)$
+    $(current page.south east) + (-2.1cm,2.1cm)$
     );
   \end{tikzpicture}
 
-  \vspace*{-3\baselineskip}
   \begin{center}
-    \MakeUppercase{\@upperuniname}
+    \fontsize{15}{18}\selectfont
+    \textbf{\MakeUppercase{\@upperuniname}}
 
-    \MakeUppercase{\@uniname}
+    \textbf{\MakeUppercase{\@uniname}}
 
-    \MakeUppercase{\@deptname}
+    \textbf{\MakeUppercase{\@deptname}}
     \vfill
     \includegraphics[scale=0.4]{graphics/hcmut.png}
     \vfill
-    REPORT
+    \textbf{REPORT}
 
-    \MakeUppercase{\@reporttype}
+    \textbf{\MakeUppercase{\@reporttype}}
 
-    {\mdseries\MakeUppercase{\@semester}}
-    \vfill
-    {\fontsize{20}{24}\selectfont
-    \MakeUppercase{\parbox[c]{0.8\linewidth}{\centering\@title}}}
-    \vfill
-    MAJOR: \MakeUppercase{\@stumajor}
-  \end{center}
-  \vfill
-  \hfill\parbox[t]{13.5cm}{
-    \begin{tabular}{@{}l l@{}}
-      COUNCIL: & \@defcouncil \\
-      SUPERVISOR(s): & \@supervisor \\
-      REVIEWER(s): & \@reviewer \\
+    \textbf{\MakeUppercase{\@semester}}
+
+    \rule{0.8\textwidth}{0.5pt}
+
+    {\fontsize{18}{22}\selectfont
+    \textcolor{blue}{\textbf{\MakeUppercase{\@title}}}\par}
+
+    \rule{0.8\textwidth}{0.5pt}
+
+    \vspace{0.4cm}
+    \textbf{MAJOR: \MakeUppercase{\@stumajor}}
+
+    \vspace{0.2cm}
+    \begin{tabular}{l l}
+      \textbf{COUNCIL:} & \@defcouncil \\
+      \textbf{SUPERVISOR(s):} & \@supervisor \\
     \end{tabular}
 
-    \hspace*{5cm}---o0o---
+    \textbf{------o0o------}
 
-    \@stuname
-  }
-  \vfill
-  \mdseries
-  \begin{center}
-    \MakeUppercase{\@reportplace, \the\year}
+    \begin{tabular}{l l}
+      \@stuname
+    \end{tabular}
+    \vfill
+    \MakeUppercase{\@reportplace}, \@reporttime
   \end{center}
   \normalsize
   \cleardoublepage

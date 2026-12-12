@@ -1,0 +1,18 @@
+% !TeX root = ../main.tex
+% ============================================================
+% CHAPTER 6: PLAN FOR PHASE 2
+% (the former "Future Work" section of the conclusion, unchanged)
+% ============================================================
+
+\chapter{Plan For Phase 2}
+\label{chap:phase2}
+
+\section{Plan For Phase 2}
+
+\begin{itemize}
+  \item Add the Bayes desk estimate to the real-time mode of the gateway (fingerprint map loaded from the collected CSV) and add automatic detection of unknown devices (whitelist of legitimate sources, alerts), so that every unknown source is localized to a desk automatically.
+  \item Cross-day test: build the map of room 401 from 18 November and test on all 25 desks of 28 November; rebuild or merge maps just before an examination.
+  \item Combine methods: use the Bayes fingerprint for desks and the MLP when no fingerprint matches well.
+  \item Test several phone models, phones as clients rather than hotspots, and an occupied room.
+  \item Add OTA updates, and move to the 800/200\,ms epoch timing.
+\end{itemize}

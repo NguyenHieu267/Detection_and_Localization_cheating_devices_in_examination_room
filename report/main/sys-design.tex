@@ -1,12 +1,12 @@
 % !TeX root = ../main.tex
 % ============================================================
-% CHAPTER 3: SYSTEM ANALYSIS AND DESIGN
+% CHAPTER 3: SYSTEM DESIGN AND IMPLEMENTATION (design part; implementation.tex is input at the end)
 % ============================================================
 
-\chapter{System Analysis and Design}
+\chapter{System Design and Implementation}
 \label{chap:design}
 
-This chapter states the requirements and describes the architecture, the hardware and mounting, the firmware, the gateway with its two operating modes, and the design of the Bayes fingerprint localization.
+\textit{This chapter states the requirements and describes the architecture, the hardware and mounting, the firmware, the gateway with its two operating modes, and the design of the Bayes fingerprint localization. It then describes the tools, the hardware set-up and the implementation of the firmware, the gateway, the dashboard and the Bayes fingerprint module.}
 
 
 \section{System Requirements}
@@ -34,9 +34,9 @@ This chapter states the requirements and describes the architecture, the hardwar
   \end{tabular}
 \end{table}
 
-\section{Overall System Architecture}
+\section{Overall Architecture}
 
-\Cref{fig:architecture} shows the complete system. The target device transmits Wi-Fi frames; four ESP32 nodes at the corners of the room capture them and publish their samples to a Mosquitto broker on the laptop. The gateway, a FastAPI application, subscribes to all nodes and, depending on the variable \texttt{COLLECTION\_MODE}, either writes every original frame of a labelled run to a CSV dataset, or rebuilds one-second epochs and localizes the device in real time with WCL + EMA. The collected CSV files feed the Bayes fingerprint module, which builds the fingerprint map of the examination desks and estimates the desk of the device.
+\Cref{fig:architecture} shows the complete system. The target device transmits Wi-Fi frames; four ESP32 nodes at the corners of the room capture them and publish their samples to a Mosquitto broker on the laptop. The gateway, a FastAPI application, subscribes to all nodes and, depending on the variable \texttt{COLLECTION\_MODE}, either writes every original frame of a labelled run to a CSV dataset, or rebuilds one-second epochs and estimates the desk of the device in real time. The collected CSV files are used offline to build the Bayes fingerprint map of the examination desks (and to train the MLP classifier used for comparison); the real-time mode then applies this map to the live epochs.
 
 \begin{figure}[H]
   \centering
@@ -52,11 +52,11 @@ This chapter states the requirements and describes the architecture, the hardwar
     \node[gw] (ing) at (9.4,0) {MQTT ingest\\(validation)};
     \node[gw] (col) at (13.4,2) {Collection mode\\(raw frames, runs)};
     \node[gw] (ep) at (13.4,0) {Epoch reconstruction\\(strict 4 nodes)};
-    \node[gw] (rt) at (13.4,-2) {Real-time mode\\(WCL + EMA)};
+    \node[gw] (rt) at (13.4,-2) {Real-time mode\\(Bayes desk estimate)};
     \node[box, fill=green!8] (csv) at (17.2,2) {Dataset CSV\\+ runs CSV};
     \node[box, fill=green!8] (ui) at (17.2,-2) {Dashboard\\(WebSocket)\\+ results CSV};
     \node[box, fill=purple!8] (bay) at (21,2) {Bayes fingerprint\\(desk map)};
-    \node[box, fill=purple!8] (desk) at (21,0) {Desk estimate\\$(\hat{x},\hat{y})$};
+    \node[box, fill=purple!8] (desk) at (21,0) {Trained map\\(+ MLP model)};
     \draw[->, dashed] (ph) -- (e1.west); \draw[->, dashed] (ph) -- (e3.west);
     \draw[->] (e1) -- (mq); \draw[->] (e3) -- (mq);
     \draw[->] (mq) -- (ing);
@@ -64,6 +64,7 @@ This chapter states the requirements and describes the architecture, the hardwar
     \draw[->] (ing) -- node[above, font=\scriptsize]{false} (ep);
     \draw[->] (ep) -- (rt);
     \draw[->] (col) -- (csv); \draw[->] (csv) -- (bay); \draw[->] (bay) -- (desk);
+    \draw[->, dashed] (desk.south) -- (21,-3.4) -| node[pos=0.25, below, font=\scriptsize]{loaded by the real-time mode} (rt.south);
     \draw[->] (rt) -- (ui);
     \begin{scope}[on background layer]
       \node[draw, dashed, rounded corners, fit=(ing)(col)(ep)(rt), inner sep=2.5mm, label={[font=\footnotesize]above:Gateway (FastAPI)}] {};
@@ -86,9 +87,9 @@ This chapter states the requirements and describes the architecture, the hardwar
     \midrule
     Sensing & 4 $\times$ ESP32-S, acrylic mounts & Sniff frames of the target MAC, timestamp, publish per epoch \\
     Transport & Mosquitto, Wi-Fi hotspot & Carry MQTT messages from nodes to the laptop \\
-    Gateway & FastAPI, CSV files & Validate, collect labelled runs, rebuild epochs, WCL + EMA, REST and WebSocket \\
-    Presentation & Web dashboard & Room grid, node status, collection controls, raw frames, WCL and WCL + EMA points \\
-    Localization & Bayes fingerprint (Python, Excel) & Desk fingerprint map from collected runs, posterior-weighted position and desk \\
+    Gateway & FastAPI, CSV files & Validate, collect labelled runs, rebuild epochs, real-time Bayes desk estimate, REST and WebSocket \\
+    Presentation & Web dashboard & Room grid, node status, collection controls, raw frames, estimated desk \\
+    Localization & Bayes fingerprint (Python, Excel) & Desk fingerprint map from collected runs, posterior-weighted position and desk; MLP classifier for comparison \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -219,8 +220,7 @@ The node identifier, Wi-Fi credentials, broker address, session, target MAC, cap
     \texttt{gateway/collection.py} & Collection mode: runs, labels, readiness checks, one CSV row per frame \\
     \texttt{gateway/csv\_store.py} & CSV persistence: dataset, runs and real-time results \\
     \texttt{gateway/epoch\_reconstructor.py} & Groups the chunks of the four nodes by epoch, quality status, RSSI vector \\
-    \texttt{gateway/localization.py} & WCL engine and room grid (zones) \\
-    \texttt{gateway/position\_filter.py} & EMA smoothing per device \\
+    \texttt{gateway/localization.py} & Real-time Bayes desk estimate and room grid (zones) \\
     \texttt{gateway/main.py} & FastAPI application, REST, WebSocket, maintenance loop \\
     \texttt{gateway/static/index.html} & Dashboard \\
     \texttt{scripts/launch.py}, \texttt{run\_*.bat} & Read \texttt{.env}, start broker and gateway \\
@@ -244,7 +244,7 @@ The variable \texttt{COLLECTION\_MODE} in \texttt{.env} selects how the node mes
     \node[st, below=of c1] (c2) {30\,s run: each frame captured in the run $\rightarrow$ one CSV row};
     \node[st, below=of c2, fill=green!8] (c3) {\texttt{dataset.csv} (frames) +\\\texttt{dataset\_runs.csv} (status)};
     \node[st, below right=6mm and -8mm of m] (r1) {Epoch reconstruction, median per node $\rightarrow$ vector};
-    \node[st, below=of r1] (r2) {WCL, then EMA $\alpha = 0.35$; zone of the point};
+    \node[st, below=of r1] (r2) {10\,s window $\rightarrow$ Bayes map $\rightarrow$ desk};
     \node[st, below=of r2, fill=green!8] (r3) {WebSocket to dashboard +\\\texttt{localization.csv}};
     \draw[->] (in) -- (m);
     \draw[->] (m) -| node[pos=0.2, above, font=\scriptsize]{true} (c1);
@@ -261,7 +261,7 @@ The variable \texttt{COLLECTION\_MODE} in \texttt{.env} selects how the node mes
 The collection mode stores data exactly as the nodes captured them, so that every later processing step (median, window, fingerprint) can be changed and re-run offline. Its rules are:
 
 \begin{itemize}
-  \item \textbf{One row per frame.} Each frame captured by one node becomes one CSV row with the node's own capture time (UTC, millisecond precision) and its RSSI in that node's column; the other three columns are \texttt{NULL}. No median, mean, smoothing or WCL is applied, no missing value is invented, and no row is created when no frame arrived.
+  \item \textbf{One row per frame.} Each frame captured by one node becomes one CSV row with the node's own capture time (UTC, millisecond precision) and its RSSI in that node's column; the other three columns are \texttt{NULL}. No median, mean or smoothing is applied, no missing value is invented, and no row is created when no frame arrived.
   \item \textbf{Runs.} A run is labelled with the cell and a run number, e.g. \texttt{Z1\_run01}; measuring the same cell again in the same session gives \texttt{Z1\_run02}, also after a restart of the gateway. Runs are never merged in the file.
   \item \textbf{Capture time decides.} A frame is labelled with the run only if its \emph{capture} time lies inside the 30\,s of the run; frames that arrive late are still accepted during a receive wait of 3\,s, which does not extend the measurement.
   \item \textbf{Readiness.} A run can only start if all four nodes have sent recent data, are NTP-synchronized and use the selected session.
@@ -331,25 +331,26 @@ Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one 
   \end{tabular}
 \end{table}
 
-\subsection{Real-Time Mode: WCL and EMA}
+\subsection{Real-Time Mode: Bayes Desk Estimate}
 
-\Cref{fig:rtbranch} shows the real-time localization. WCL (\cref{eq:wcl}) is computed on $\mathbf{v}_t$ with the nodes at the corners of the configured room, then the EMA of \cref{eq:ema} smooths the point of each device; the EMA state is reset when more than 3 epochs are missing, and late epochs are ignored. The zone shown follows the smoothed point. Both the raw WCL point and the smoothed point are sent to the dashboard and written to \texttt{localization.csv} with the RSSI vector, packet counts, confidence and overlap, so that a live session can be analysed afterwards.
+\Cref{fig:rtbranch} shows the real-time localization. The fingerprint map is built offline from the collected runs (\cref{sec:design-bayes}) and loaded by the gateway. For each device, the complete epochs give one RSSI vector $\mathbf{v}_t$ per second; the last 10 vectors are averaged into $\mathbf{r}$, exactly as in the offline pipeline, and \cref{eq:position} gives the weights $w_c$, the position $(\hat{x},\hat{y})$ and the nearest desk. The estimated desk is sent to the dashboard and written to \texttt{localization.csv} with the RSSI vector, so that a live session can be analysed afterwards.
 
 \begin{figure}[H]
   \centering
   \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[
-      st/.style={draw, rounded corners=3pt, align=center, minimum height=12mm, text width=22mm, font=\footnotesize, fill=blue!6},
+      st/.style={draw, rounded corners=3pt, align=center, minimum height=12mm, text width=24mm, font=\footnotesize, fill=blue!6},
       >=Stealth, node distance=4mm]
     \node[st, fill=gray!10, text width=30mm] (v) {$\mathbf{v}_t$, e.g.\\{\scriptsize $[-51, -62, -70, -58]$}};
-    \node[st, right=of v, text width=26mm] (w) {$w_i = 10^{(r_i - r_{\max})/10}$};
-    \node[st, right=of w] (c) {Weighted centroid (raw point)};
-    \node[st, right=of c, text width=27mm] (e) {EMA\\$0.35\,\hat{p}_t + 0.65\,P_{t-1}$};
-    \node[st, right=of e, fill=green!8, text width=27mm] (d) {Zone, dashboard,\\{\scriptsize\texttt{localization.csv}}};
+    \node[st, right=of v] (w) {Mean of the last 10\,s $\rightarrow \mathbf{r}$};
+    \node[st, right=of w] (c) {$D_c^2$, $w_c$ for all desks};
+    \node[st, right=of c] (e) {$(\hat{x},\hat{y})$ and nearest desk};
+    \node[st, right=of e, fill=green!8, text width=27mm] (d) {Dashboard,\\{\scriptsize\texttt{localization.csv}}};
     \foreach \u/\x in {v/w,w/c,c/e,e/d} \draw[->] (\u) -- (\x);
-    \draw[->, dashed] (c.south) -- ++(0,-6mm) -| node[pos=0.25, below, font=\scriptsize]{raw point (orange)} (d.south);
+    \node[st, below=8mm of c, fill=gray!10] (m) {Fingerprint map $\mathbf{F}_c$ (built offline)};
+    \draw[->] (m) -- (c);
   \end{tikzpicture}}%
-  \caption{Real-time localization in the gateway: raw WCL point (orange) and WCL + EMA point (blue).}
+  \caption{Real-time localization in the gateway with the Bayes fingerprint map.}
   \label{fig:rtbranch}
 \end{figure}
 
@@ -358,8 +359,9 @@ Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one 
 Localization and collection use only the target device. The gateway derives the target token from \texttt{TARGET\_DEVICE\_MAC} and the shared salt (or takes \texttt{TARGET\_DEVICE\_TOKEN} directly). If no target is configured, a source is used only when it is the only one in the epoch; with \texttt{LOCALIZE\_TARGET\_ONLY=false} every device is localized.
 
 \section{Bayes Fingerprint Localization Design}
+\label{sec:design-bayes}
 
-The WCL estimate of the gateway is not accurate enough for desks (\cref{chap:eval}). Desk-level localization is therefore done by a Bayes fingerprint module that works on the raw frames recorded in collection mode.
+Desk-level localization is done by a Bayes fingerprint, the main method of the project. Its map is built from the raw frames recorded in collection mode and then used both offline and in the real-time mode.
 
 \subsection{Localization Pipeline}
 
@@ -391,6 +393,10 @@ For every desk the phone is left 30\,s. The first half of the first run builds t
 \label{sec:design-sigma}
 
 In \cref{eq:likelihood}, $\sigma$ is the standard deviation of the RSSI of the correct desk around its fingerprint. It must be close to that natural variation, so that the correct desk is not rejected, and much smaller than the difference between neighbouring desks, so that they can be told apart. The measured values are 1.2--1.4\,dB per node for the same desk and about 7.6--7.7\,dB between neighbouring desks (\cref{fig:devhist}). $\sigma = 1.5$\,dB was chosen on the first dataset, before the examination rooms were measured, and kept fixed for all rooms.
+
+\subsection{MLP Classifier (Secondary Method)}
+
+The MLP classifier of \cref{sec:theory-mlpcls} is trained on the same map windows as the Bayes fingerprint, with the desk as the label, and is tested on the same test windows. Both methods therefore see exactly the same data, and their errors and correct-desk rates can be compared directly.
 
 \section{Interface, Storage, and Integration Design}
 
@@ -444,8 +450,6 @@ The localization gateway uses plain CSV files instead of a database (\cref{tab:f
 
 \subsection{Dashboard}
 
-The dashboard (\cref{sec:impl-dash}) draws the room with the four nodes at the corners and the zone grid. In collection mode it shows the readiness of each node, the cell selection with its true centre, a confirmation box, the run progress and status, the run history and the latest raw frames, with a button to download the raw CSV. In real-time mode it shows the raw WCL point in orange and the WCL + EMA point in blue with their zones.
+The dashboard (\cref{sec:impl-dash}) draws the room with the four nodes at the corners and the zone grid. In collection mode it shows the readiness of each node, the cell selection with its true centre, a confirmation box, the run progress and status, the run history and the latest raw frames, with a button to download the raw CSV. In real-time mode it shows the estimated desk.
 
-\section{Chapter Conclusion}
-
-This chapter designed a system in which the nodes capture the target's frames with synchronized timestamps, the gateway either records every original frame of labelled runs or shows a real-time WCL + EMA position, and the Bayes fingerprint estimates the desk from the recorded data with $\sigma = 1.5$\,dB. \Cref{chap:impl} describes how each part was implemented.
+\input{main/implementation}
