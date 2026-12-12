@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
+import json
+from pathlib import Path
 
+import numpy as np
+
+from bayes import GROUNDTRUTH, NODES, desk_cells, desk_positions, probabilities, top3
 from config import Settings
 
 
@@ -11,119 +15,45 @@ class LocalizationEstimate:
     zone_id: str
     x_m: float
     y_m: float
-    confidence: float
+    top3: list[tuple[str, float]]
     nodes_used: int
 
 
-class WCLLocalizationEngine:
-    """The same relative-RSSI WCL calculation used by the original PoC.
+def room_payload(room_key: str) -> dict:
+    """Desks, nodes and podium of the room in the ground-truth coordinates (metres)."""
+    cell = GROUNDTRUTH["cell_m"]
+    size = GROUNDTRUTH["cells"] * cell
+    room = GROUNDTRUTH["rooms"][room_key]
+    centres = desk_positions(room)
+    desks = [{"zone_id": zone, "x_m": centres[zone][0], "y_m": centres[zone][1],
+              "x0_m": round((c0 - 1) * cell, 3), "y0_m": round((r0 - 1) * cell, 3),
+              "width_m": round((c1 - c0 + 1) * cell, 3), "length_m": round((r1 - r0 + 1) * cell, 3)}
+             for zone, (c0, c1, r0, r1) in desk_cells(room).items()]
+    return {"room_key": room_key, "description": room["description"], "width_m": size, "length_m": size,
+            "cell_m": cell, "cells": GROUNDTRUTH["cells"], "origin": GROUNDTRUTH["origin"],
+            "podium": "bottom", "nodes": GROUNDTRUTH["nodes"], "desks": desks}
 
-    Weight_i = 10^((RSSI_i - strongest_RSSI) / 10)
-    The strongest node therefore has weight 1.0 and all other weights are <= 1.
-    """
+
+class BayesLocalizationEngine:
+    """Top-3 desks with probabilities from the fingerprints written by prepare_data.py."""
 
     def __init__(self, settings: Settings):
         self.settings = settings
-        self.positions = {
-            "ESP01": (0.0, 0.0),
-            "ESP02": (1.0, 0.0),
-            "ESP03": (0.0, 1.0),
-            "ESP04": (1.0, 1.0),
-        }
+        path = Path(settings.fingerprint_path)
+        if not path.is_file():
+            raise FileNotFoundError(f"{path} missing; run gateway/prepare_data.py first")
+        desks = json.loads(path.read_text(encoding="utf-8"))["desks"]
+        self.zones = [d["zone"] for d in desks]
+        self.table = np.array([d["fingerprint"] for d in desks])
+        self.xy = np.array([[d["x_m"], d["y_m"]] for d in desks])
 
     def localize(self, rssi_by_node: dict[str, float]) -> LocalizationEstimate | None:
-        valid: dict[str, float] = {}
-        for node_id, rssi in rssi_by_node.items():
-            if node_id not in self.positions:
-                continue
-            try:
-                value = float(rssi)
-            except (TypeError, ValueError):
-                continue
-            if not math.isfinite(value) or not (-127.0 <= value <= 0.0):
-                continue
-            valid[node_id] = value
-
-        if not valid:
+        """Use only the nodes with data; below MIN_NODES there is no estimate."""
+        r = np.array([rssi_by_node.get(node, np.nan) for node in NODES], dtype=float)
+        used = int(np.isfinite(r).sum())
+        if used < self.settings.min_nodes:
             return None
-
-        max_rssi = max(valid.values())
-        weighted_u = 0.0
-        weighted_v = 0.0
-        total_weight = 0.0
-        weights: dict[str, float] = {}
-
-        for node_id, rssi in valid.items():
-            weight = 10.0 ** ((rssi - max_rssi) / 10.0)
-            u, v = self.positions[node_id]
-            weighted_u += weight * u
-            weighted_v += weight * v
-            total_weight += weight
-            weights[node_id] = weight
-
-        u = max(0.0, min(1.0, weighted_u / total_weight))
-        v = max(0.0, min(1.0, weighted_v / total_weight))
-        x = u * self.settings.room_width_m
-        y = v * self.settings.room_length_m
-        zone_id = self.zone_id(x, y)
-        confidence = self._confidence(weights)
-
-        return LocalizationEstimate(
-            zone_id=zone_id,
-            x_m=x,
-            y_m=y,
-            confidence=confidence,
-            nodes_used=len(valid),
-        )
-
-    def zone_id(self, x_m: float, y_m: float) -> str:
-        grid = self.settings.grid
-        eps = 1e-9
-        col = min(
-            grid.nx - 1,
-            max(0, int(max(0.0, x_m - eps) / self.settings.grid_cell_width_m)),
-        )
-        row = min(
-            grid.ny - 1,
-            max(0, int(max(0.0, y_m - eps) / self.settings.grid_cell_length_m)),
-        )
-        return f"Z{row * grid.nx + col + 1}"
-
-    def grid_payload(self) -> dict:
-        grid = self.settings.grid
-        zones = []
-        for row in range(grid.ny):
-            for col in range(grid.nx):
-                x0 = col * self.settings.grid_cell_width_m
-                y0 = row * self.settings.grid_cell_length_m
-                zones.append(
-                    {
-                        "zone_id": f"Z{row * grid.nx + col + 1}",
-                        "row": row,
-                        "col": col,
-                        "x0_m": x0,
-                        "y0_m": y0,
-                        "width_m": min(self.settings.grid_cell_width_m, self.settings.room_width_m - x0),
-                        "length_m": min(self.settings.grid_cell_length_m, self.settings.room_length_m - y0),
-                    }
-                )
-        return {
-            "nx": grid.nx,
-            "ny": grid.ny,
-            "cell_width_m": self.settings.grid_cell_width_m,
-            "cell_length_m": self.settings.grid_cell_length_m,
-            "zones": zones,
-        }
-
-    def _confidence(self, weights: dict[str, float]) -> float:
-        """Simple deterministic confidence for the first visualization test."""
-        node_factor = min(len(weights) / 4.0, 1.0)
-        if len(weights) == 1:
-            return 0.20
-
-        # Prefer positions that are not strongly dominated by one node.
-        dominant = max(weights.values()) / sum(weights.values())
-        balance = 1.0 - max(0.0, dominant - 0.25) / 0.75
-
-        # Stay conservative when only two or three nodes are present.
-        return max(0.0, min(1.0, 0.70 * node_factor + 0.30 * balance))
+        probs = probabilities(r, self.table, self.settings.bayes_sigma_db)
+        x, y = probs @ self.xy
+        best = top3(probs, self.zones)
+        return LocalizationEstimate(best[0][0], float(x), float(y), best, used)

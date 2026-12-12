@@ -95,20 +95,8 @@ class DatasetCollection:
             return result
 
     def room_snapshot(self):
-        settings = self.runtime.settings
-        return {
-            "width_m": settings.room_width_m,
-            "length_m": settings.room_length_m,
-            "origin": "ESP01 top-left; X right, Y down; units metres",
-            "cell_width_m": settings.grid_cell_width_m,
-            "cell_length_m": settings.grid_cell_length_m,
-            "nodes": {
-                "ESP01": [0, 0],
-                "ESP02": [settings.room_width_m, 0],
-                "ESP03": [0, settings.room_length_m],
-                "ESP04": [settings.room_width_m, settings.room_length_m],
-            },
-        }
+        room = self.runtime.room
+        return {key: room[key] for key in ("room_key", "width_m", "length_m", "origin", "nodes")}
 
     def ensure_idle(self):
         if self.active is not None:
@@ -120,17 +108,15 @@ class DatasetCollection:
             self.ensure_idle()
             if not all(node["ready"] for node in self.nodes(session, timestamp)):
                 raise ValueError("All four ESP32 need recent MQTT data, valid NTP and this session")
-            zone = next((zone for zone in self.runtime.localizer.grid_payload()["zones"]
-                         if zone["zone_id"] == zone_id), None)
-            if zone is None:
-                raise ValueError("Select a cell in the current grid")
+            desk = next((desk for desk in self.runtime.room["desks"] if desk["zone_id"] == zone_id), None)
+            if desk is None:
+                raise ValueError("Select a desk of the current room")
             number = self.storage.next_run_number(session, zone_id)
             label = f"{zone_id}_run{number:02d}"
             run = {
                 "measurement_id": f"{session}:{label}", "session": session,
                 "zone": zone_id, "run_number": number, "run_label": label,
-                "true_x_m": round(zone["x0_m"] + zone["width_m"] / 2, 6),
-                "true_y_m": round(zone["y0_m"] + zone["length_m"] / 2, 6),
+                "true_x_m": desk["x_m"], "true_y_m": desk["y_m"],
                 "start_ms": timestamp, "end_ms": timestamp + self.duration_s * 1000,
                 "duration_s": self.duration_s, "room": self.room_snapshot(),
                 "status": "Measuring", "interrupted": False,
@@ -166,6 +152,18 @@ class DatasetCollection:
             if run["status"] in {"Completed", "Partial"}:
                 self.active = None
                 self.seen.clear()
+
+    def exclude(self, measurement_id):
+        """Mark a finished run as Excluded (e.g. an ESP32 dropped); its samples stay in the CSV."""
+        with self.lock:
+            run = next((dict(r) for r in self.storage.measurements() if r["measurement_id"] == measurement_id), None)
+            if run is None:
+                raise ValueError("Unknown measurement")
+            if self.active and self.active["measurement_id"] == measurement_id:
+                raise ValueError("Wait for the measurement to finish")
+            run["status"] = "Excluded"
+            self.storage.save_run(run)
+            return run
 
     def state(self, session):
         with self.lock:

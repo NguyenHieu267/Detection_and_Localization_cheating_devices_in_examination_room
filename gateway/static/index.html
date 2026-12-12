@@ -56,22 +56,16 @@
 <body>
 <div class="wrap">
   <h1>RF Localization MVP</h1>
-  <div class="sub">4-corner WCL zone test · live MQTT → FastAPI → WebSocket</div>
+  <div class="sub">Bayes fingerprint · top-3 desks · live MQTT → FastAPI → WebSocket</div>
   <div id="modeLabel" class="sub"></div>
 
   <div class="panel">
     <div class="controls">
-      <div><label>Room width (m)</label><input id="width" type="number" min="0.1" step="0.1"></div>
-      <div><label>Room length (m)</label><input id="length" type="number" min="0.1" step="0.1"></div>
-      <div><label>Grid cell width (m)</label><input id="cellWidth" type="number" min="0.1" step="0.1"></div>
-      <div><label>Grid cell length (m)</label><input id="cellLength" type="number" min="0.1" step="0.1"></div>
       <div><label>Session ID</label><input id="session" value="session-dev-001"></div>
     </div>
-    <button id="apply" style="margin-top:10px">Apply room + grid</button>
     <div id="configText" class="sub" style="margin:12px 0 0"></div>
     <div class="legend" style="margin-top:10px">
-      <span class="realtime-only"><i class="swatch orange"></i> Raw WCL</span>
-      <span class="realtime-only"><i class="swatch blue"></i> Filtered device</span>
+      <span class="realtime-only"><i class="swatch blue"></i> Desk colour = probability (top 3)</span>
       <span><i class="swatch green"></i> ESP32 online</span>
       <span><i class="swatch red"></i> ESP32 offline</span>
     </div>
@@ -87,13 +81,14 @@
 
   <div class="panel" id="collectionPanel" hidden>
     <strong id="collectionTitle">Dataset Collection</strong>
-    <p>Click a cell and place the hotspot phone at its yellow centre. This is Ground Truth confirmed by you.</p>
+    <p>Click a desk and place the hotspot phone at its yellow centre. This is Ground Truth confirmed by you.</p>
     <div id="groundTruth">Zone: — · True X: — · True Y: —</div>
-    <label style="margin-top:12px"><input id="confirmCenter" type="checkbox" style="width:auto"> I confirm the phone is at the selected cell centre.</label>
+    <label style="margin-top:12px"><input id="confirmCenter" type="checkbox" style="width:auto"> I confirm the phone is at the selected desk centre.</label>
     <button id="startMeasurement" disabled>Start Measurement (30s)</button>
-    <p id="measurementStatus">Ready · select a cell; all four ESP32 must be READY.</p>
+    <p id="measurementStatus">Ready · select a desk; all four ESP32 must be READY.</p>
     <progress id="measurementProgress" value="0" max="30" style="width:100%"></progress>
-    <p id="measurementHistory" class="sub"></p>
+    <p class="sub" style="margin-bottom:4px">Recent runs · Exclude marks a run with a dropped ESP32; its samples stay in the CSV but prepare_data.py skips it.</p>
+    <div id="measurementHistory" class="sub"></div>
     <a id="exportCsv">Download Raw CSV (8 columns)</a>
   </div>
 
@@ -107,17 +102,15 @@
         <div id="aiStatus" class="sub">Waiting for AI predictor</div>
         <div>Zone: <strong id="aiZone">—</strong></div>
         <div>X: <strong id="aiX">—</strong> m · Y: <strong id="aiY">—</strong> m</div>
-        <small>Purple: AI · Orange: WCL · Blue: WCL/EMA</small>
+        <small>Purple: AI (optional MLP predictor)</small>
+      </div>
+      <div class="panel realtime-only">
+        <strong>Top 3 desks</strong>
+        <div id="top3" style="margin-top:10px;font-size:20px;line-height:1.7">—</div>
       </div>
       <div class="panel meta realtime-only">
-        <div class="stat"><small>Zone</small><strong id="zone">—</strong></div>
-        <div class="stat"><small>X (m)</small><strong id="x">—</strong></div>
-        <div class="stat"><small>Y (m)</small><strong id="y">—</strong></div>
-        <div class="stat"><small>Raw X / Y (m)</small><strong id="rawXY">—</strong></div>
-        <div class="stat"><small>Filtered X / Y (m)</small><strong id="filteredXY">—</strong></div>
-        <div class="stat"><small>Position filter</small><strong id="positionFilter">—</strong></div>
+        <div class="stat"><small>Expected X / Y (m)</small><strong id="xy">—</strong></div>
         <div class="stat"><small>Nodes Used</small><strong id="nodes">—</strong></div>
-        <div class="stat"><small>Confidence</small><strong id="confidence">—</strong></div>
         <div class="stat"><small>Epoch</small><strong id="epoch">—</strong></div>
       </div>
       <div class="panel">
@@ -156,56 +149,11 @@ async function apiJson(url, options = {}) {
 async function loadRoom() {
     try {
         room = await apiJson('/api/v1/room');
-        $('width').value = room.width_m;
-        $('length').value = room.length_m;
-        $('cellWidth').value = room.grid_config.cell_width_m;
-        $('cellLength').value = room.grid_config.cell_length_m;
-        updateConfigText();
+        $('configText').textContent = `${room.description} · ${room.width_m} × ${room.length_m} m · ` +
+            `${room.cells} × ${room.cells} cells of ${room.cell_m} m · ${room.desks.length} desks · podium at the bottom`;
         drawRoom();
     } catch (err) {
         $('configText').textContent = `Failed to load room: ${err.message}`;
-    }
-}
-
-function updateConfigText() {
-    $('configText').textContent =
-        `Grid: ${room.grid_config.columns} columns × ${room.grid_config.rows} rows · ` +
-        `requested cell size: ${room.grid_config.cell_width_m.toFixed(2)}m × ${
-            room.grid_config.cell_length_m.toFixed(2)}m · ` +
-        `room: ${room.width_m.toFixed(2)}m × ${room.length_m.toFixed(2)}m`;
-}
-
-async function applyRoom() {
-    const width_m = Number($('width').value);
-    const length_m = Number($('length').value);
-    const grid_cell_width_m = Number($('cellWidth').value);
-    const grid_cell_length_m = Number($('cellLength').value);
-
-    if (!(width_m > 0) || !(length_m > 0) || !(grid_cell_width_m > 0) ||
-        !(grid_cell_length_m > 0)) {
-        alert('Room dimensions and grid cell dimensions must be greater than 0.');
-        return;
-    }
-
-    try {
-        room = await apiJson('/api/v1/room', {
-            method : 'POST',
-            headers : {'Content-Type' : 'application/json'},
-            body : JSON.stringify({width_m, length_m, grid_cell_width_m, grid_cell_length_m})
-        });
-        $('width').value = room.width_m;
-        $('length').value = room.length_m;
-        $('cellWidth').value = room.grid_config.cell_width_m;
-        $('cellLength').value = room.grid_config.cell_length_m;
-        updateConfigText();
-        if (collectionMode) {
-            selectedZone = null;
-            $('confirmCenter').checked = false;
-            $('groundTruth').textContent = 'Zone: — · True X: — · True Y: —';
-        }
-        drawRoom();
-    } catch (err) {
-        alert(`Failed to update room: ${err.message}`);
     }
 }
 
@@ -267,85 +215,57 @@ function drawRoom() {
     const svg = $('room');
     if (!room)
         return;
-    const W = 1000, H = 760, pad = 95;
-    const scale = Math.min((W - 2 * pad) / room.width_m, (H - 2 * pad) / room.length_m);
+    const W = 1000, H = 760, pad = 70;
+    const scale = Math.min((W - 2 * pad) / room.width_m, (H - 2 * pad - 30) / room.length_m);
     const rw = room.width_m * scale, rh = room.length_m * scale;
-    const ox = (W - rw) / 2, oy = (H - rh) / 2;
-    let out = '';
-    out += `<rect x="${ox}" y="${oy}" width="${rw}" height="${
-        rh}" rx="8" fill="#12171d" stroke="#95a1af" stroke-width="3"/>`;
+    const ox = (W - rw) / 2, oy = pad;
+    const cell = room.cell_m * scale;
+    let out = `<rect x="${ox}" y="${oy}" width="${rw}" height="${rh}" fill="#12171d" stroke="#95a1af" stroke-width="3"/>`;
+    for (let i = 1; i < room.cells; i++)
+        out += `<line x1="${ox + i * cell}" y1="${oy}" x2="${ox + i * cell}" y2="${oy + rh}" stroke="#1d242d"/>` +
+               `<line x1="${ox}" y1="${oy + i * cell}" x2="${ox + rw}" y2="${oy + i * cell}" stroke="#1d242d"/>`;
+    // Lecturer podium along the bottom edge.
+    out += `<rect x="${ox + rw * 0.3}" y="${oy + rh - cell * 0.8}" width="${rw * 0.4}" height="${cell * 0.6}" rx="4" fill="#3a3326" stroke="#8a7a55"/>` +
+           `<text x="${W / 2}" y="${oy + rh - cell * 0.5}" fill="#d8c79a" text-anchor="middle" dominant-baseline="middle" font-size="15">Podium</text>`;
 
-    for (const z of room.grid.zones) {
-        const x = ox + z.x0_m * scale, y = oy + z.y0_m * scale, w = z.width_m * scale,
-              h = z.length_m * scale;
+    const probs = Object.fromEntries(!collectionMode && lastResult?.top3 ? lastResult.top3 : []);
+    for (const d of room.desks) {
+        const x = ox + d.x0_m * scale + 3, y = oy + d.y0_m * scale + 3;
+        const w = d.width_m * scale - 6, h = d.length_m * scale - 6;
+        let fill = '#1b2129', stroke = '#3a4452', extra = '';
         if (collectionMode) {
             const measured = collectionState?.measurements?.some(
-                m => m.zone === z.zone_id && [ 'Completed', 'Partial' ].includes(m.status) &&
-                     m.room.width_m === room.width_m && m.room.length_m === room.length_m &&
-                     m.room.cell_width_m === room.grid_config.cell_width_m &&
-                     m.room.cell_length_m === room.grid_config.cell_length_m);
-            const fill = selectedZone?.zone_id === z.zone_id ? '#244d75'
-                                                             : (measured ? '#234536' : '#151b22');
-            out += `<rect data-zone="${z.zone_id}" x="${x}" y="${y}" width="${w}" height="${
-                h}" fill="${fill}" stroke="#303a46" style="cursor:pointer"/>`;
-            out += `<text x="${x + w / 2}" y="${
-                y +
-                h / 2}" fill="#9ba6b5" text-anchor="middle" dominant-baseline="middle" font-size="22" style="pointer-events:none">${
-                z.zone_id}</text>`;
-        } else {
-            out += `<rect x="${x}" y="${y}" width="${w}" height="${
-                h}" fill="#151b22" stroke="#303a46"/>`;
-            out += `<text x="${x + w / 2}" y="${
-                y +
-                h / 2}" fill="#768394" text-anchor="middle" dominant-baseline="middle" font-size="22">${
-                z.zone_id}</text>`;
+                m => m.zone === d.zone_id && m.status === 'Completed' && m.room?.room_key === room.room_key);
+            fill = selectedZone?.zone_id === d.zone_id ? '#244d75' : (measured ? '#234536' : fill);
+            extra = 'style="cursor:pointer"';
+        } else if (d.zone_id in probs) {
+            fill = `rgba(56,189,248,${0.25 + 0.75 * probs[d.zone_id] / 100})`;
+            stroke = d.zone_id === lastResult.zone_id ? '#e0f2fe' : '#38bdf8';
         }
+        out += `<rect data-zone="${d.zone_id}" x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="2" ${extra}/>`;
+        out += `<text x="${x + w / 2}" y="${y + h / 2}" fill="#d9e0e9" text-anchor="middle" dominant-baseline="middle" font-size="17" style="pointer-events:none">${
+            d.zone_id}${d.zone_id in probs ? ' · ' + probs[d.zone_id] + '%' : ''}</text>`;
     }
 
-    for (const [id, n] of Object.entries(room.nodes)) {
-        const x = ox + n.x_m * scale, y = oy + n.y_m * scale;
-        const dx = id === 'ESP01' || id === 'ESP03' ? -16 : 16;
-        const anchor = id === 'ESP01' || id === 'ESP03' ? 'end' : 'start';
-        const dy = id === 'ESP01' || id === 'ESP02' ? -14 : 28;
+    for (const [id, [nx, ny]] of Object.entries(room.nodes)) {
+        const x = ox + nx * scale, y = oy + ny * scale;
+        const right = nx > 0, bottom = ny > 0;
         const color = nodeStatusColor(id);
-        out += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${
-            color}" stroke-width="3" opacity=".45"/>`;
+        out += `<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="${color}" stroke-width="3" opacity=".45"/>`;
         out += `<circle cx="${x}" cy="${y}" r="8" fill="${color}"/>`;
-        out += `<text x="${x + dx}" y="${y + dy}" fill="#d9e0e9" text-anchor="${
-            anchor}" font-size="17" class="map-node-label">${id}</text>`;
+        out += `<text x="${x + (right ? -16 : 16)}" y="${y + (bottom ? 30 : -14)}" fill="${nodeStates[id] && !nodeStates[id].online ? '#ff6b6b' : '#d9e0e9'}" text-anchor="${
+            right ? 'end' : 'start'}" font-size="17" class="map-node-label">${id}</text>`;
     }
+    out += `<text x="${ox}" y="${oy - 40}" fill="#8995a5" font-size="15">Origin (0,0) top-left · X → · Y ↓ · ${room.width_m} × ${room.length_m} m</text>`;
 
-    out += `<text x="${W / 2}" y="${
-        oy + rh + 52}" fill="#8995a5" text-anchor="middle" font-size="16">width ${
-        room.width_m.toFixed(2)} m</text>`;
-    out += `<text x="${ox - 46}" y="${
-        oy + rh / 2}" fill="#8995a5" text-anchor="middle" font-size="16" transform="rotate(-90 ${
-        ox - 46} ${oy + rh / 2})">length ${room.length_m.toFixed(2)} m</text>`;
-
-    if (collectionMode) {
-        out += `<text x="${ox}" y="${
-            oy - 45}" fill="#8995a5" font-size="15">Origin (0,0) · X → · Y ↓ · metres</text>`;
-        if (selectedZone) {
-            const cx = ox + (selectedZone.x0_m + selectedZone.width_m / 2) * scale;
-            const cy = oy + (selectedZone.y0_m + selectedZone.length_m / 2) * scale;
-            out += `<circle cx="${cx}" cy="${cy}" r="8" fill="#facc15"/><text x="${cx + 12}" y="${
-                cy - 12}" fill="#facc15">GROUND TRUTH</text>`;
-        }
+    if (collectionMode && selectedZone) {
+        const cx = ox + selectedZone.x_m * scale, cy = oy + selectedZone.y_m * scale;
+        out += `<circle cx="${cx}" cy="${cy}" r="8" fill="#facc15"/><text x="${cx + 12}" y="${cy - 12}" fill="#facc15">GROUND TRUTH</text>`;
     }
     if (lastResult && !collectionMode) {
-        // Older history falls back to the original coordinates, without inventing EMA results.
-        const rx = ox + (lastResult.raw_x_m ?? lastResult.x_m) * scale;
-        const ry = oy + (lastResult.raw_y_m ?? lastResult.y_m) * scale;
-        const tx = ox + (lastResult.filtered_x_m ?? lastResult.x_m) * scale;
-        const ty = oy + (lastResult.filtered_y_m ?? lastResult.y_m) * scale;
-        out += `<circle cx="${rx}" cy="${ry}" r="11" fill="#fb923c" opacity=".85"/>`;
-        out += `<circle cx="${tx}" cy="${
-            ty}" r="18" fill="none" stroke="#38bdf8" stroke-width="3" opacity=".55"/>`;
-        out += `<circle cx="${tx}" cy="${ty}" r="7" fill="#38bdf8" class="dot"/>`;
-        out += `<text x="${tx + 13}" y="${
-            ty - 15}" fill="#38bdf8" font-weight="700" font-size="18">DEVICE</text>`;
+        const tx = ox + lastResult.x_m * scale, ty = oy + lastResult.y_m * scale;
+        out += `<circle cx="${tx}" cy="${ty}" r="6" fill="#fb923c" class="dot"/>`;
     }
-
     if (aiResult && !collectionMode) {
         const ax = ox + aiResult.x_m * scale, ay = oy + aiResult.y_m * scale;
         out += `<circle cx="${ax}" cy="${ay}" r="12" fill="#c084fc" stroke="#faf5ff" stroke-width="2"/>`;
@@ -374,19 +294,13 @@ setInterval(() => {
 }, 1000);
 
 function renderResult(r) {
+    if (!r.top3)
+        return;  // history written before the Bayes engine
     lastResult = r;
     drawRoom();
-    $('zone').textContent = r.zone_id || '—';
-    $('x').textContent = Number(r.x_m).toFixed(2);
-    $('y').textContent = Number(r.y_m).toFixed(2);
-    $('rawXY').textContent =
-        `${Number(r.raw_x_m ?? r.x_m).toFixed(2)} / ${Number(r.raw_y_m ?? r.y_m).toFixed(2)}`;
-    $('filteredXY').textContent = `${Number(r.filtered_x_m ?? r.x_m).toFixed(2)} / ${
-        Number(r.filtered_y_m ?? r.y_m).toFixed(2)}`;
-    $('positionFilter').textContent =
-        r.position_filter_mode === 'ema' ? `EMA alpha=${r.position_ema_alpha}` : 'OFF';
+    $('top3').innerHTML = r.top3.map(([zone, p], i) => `${i + 1}. <strong>${zone}</strong> · ${p}%`).join('<br>');
+    $('xy').textContent = `${Number(r.x_m).toFixed(2)} / ${Number(r.y_m).toFixed(2)}`;
     $('nodes').textContent = r.nodes_used;
-    $('confidence').textContent = (Number(r.confidence) * 100).toFixed(0) + '%';
     $('epoch').textContent = r.epoch_id;
     $('vector').innerHTML =
         Object.entries(r.rssi_vector_dbm || {})
@@ -439,12 +353,11 @@ function connect() {
     };
 }
 
-$('apply').onclick = applyRoom;
 $('session').onchange = connect;
 
 function activeMeasurement() {
     return collectionState?.active_measurement ||
-           collectionState?.measurements?.find(m => !['Completed', 'Partial'].includes(m.status));
+           collectionState?.measurements?.find(m => !['Completed', 'Partial', 'Excluded'].includes(m.status));
 }
 
 async function refreshCollection() {
@@ -455,7 +368,6 @@ async function refreshCollection() {
         if (active)
             $('session').value = active.session;
         $('session').disabled = !!active;
-        $('apply').disabled = !!active;
         const ready = collectionState.nodes.filter(n => n.ready).length;
         $('modeLabel').textContent = `Dataset Collection · ${ready}/4 READY`;
         $('status').textContent = 'Collection connected · raw samples update every second';
@@ -479,13 +391,15 @@ async function refreshCollection() {
                     counts}${m.interrupted ? ' · node/drop interruption' : ''}`;
             $('measurementProgress').value = Math.max(0, Math.min(m.duration_s, (time - m.start_ms) / 1000));
         } else {
-            $('measurementStatus').textContent = 'Ready · select a cell and confirm its centre.';
+            $('measurementStatus').textContent = 'Ready · select a desk and confirm its centre.';
             $('measurementProgress').value = 0;
         }
-        $('measurementHistory').textContent =
+        $('measurementHistory').innerHTML =
             collectionState.measurements.slice(0, 8)
-                .map(m => `${m.zone}/run${m.run_number}: ${m.status}`)
-                .join(' · ');
+                .map(m => `<div style="display:flex;gap:10px;align-items:center;margin:4px 0">${m.run_label}: ${m.status}${
+                    ['Completed', 'Partial'].includes(m.status)
+                        ? ` <button data-exclude="${m.measurement_id}" style="width:auto;padding:4px 10px">Exclude</button>` : ''}</div>`)
+                .join('');
         $('exportCsv').href = '/api/v1/dataset/export?' + query;
         const filter = latest ? '&measurement_id=' + encodeURIComponent(latest.measurement_id) : '';
         const samples = await apiJson('/api/v1/collection/samples?' + query + filter);
@@ -502,15 +416,25 @@ async function refreshCollection() {
 }
 
 $('confirmCenter').onchange = refreshCollection;
+$('measurementHistory').onclick = async e => {
+    const id = e.target.dataset.exclude;
+    if (!id || !confirm(`Exclude ${id}? Its samples stay in the CSV but are not used.`))
+        return;
+    try {
+        await apiJson(`/api/v1/measurements/${encodeURIComponent(id)}/exclude`, {method : 'POST'});
+    } catch (err) {
+        alert(err.message);
+    }
+    refreshCollection();
+};
 $('room').onclick = e => {
     const rect = e.target.closest('[data-zone]');
     if (!collectionMode || !rect || activeMeasurement())
         return;
-    selectedZone = room.grid.zones.find(z => z.zone_id === rect.dataset.zone);
+    selectedZone = room.desks.find(d => d.zone_id === rect.dataset.zone);
     $('confirmCenter').checked = false;
     $('groundTruth').textContent = `${selectedZone.zone_id} · True X=${
-        (selectedZone.x0_m + selectedZone.width_m / 2).toFixed(2)}m · True Y=${
-        (selectedZone.y0_m + selectedZone.length_m / 2).toFixed(2)}m`;
+        selectedZone.x_m.toFixed(2)}m · True Y=${selectedZone.y_m.toFixed(2)}m`;
     refreshCollection();
 };
 $('startMeasurement').onclick = async () => {

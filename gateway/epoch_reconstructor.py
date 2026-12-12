@@ -21,8 +21,9 @@ class EpochReconstructor:
     """MQTT ingestion and asyncio expiry share one lock; never emit an epoch twice."""
 
     def __init__(self, expected_nodes: set[str], timeout_ms: int, on_complete: Callable,
-                 min_overlap_ms: int = 600, on_quality=None):
+                 min_overlap_ms: int = 600, on_quality=None, min_nodes: int = 4):
         self.expected_nodes = expected_nodes
+        self.min_nodes = min_nodes
         self.timeout_s = timeout_ms / 1000.0
         self.on_complete = on_complete
         self.min_overlap_ms = min_overlap_ms
@@ -122,21 +123,23 @@ class EpochReconstructor:
         for node, report in bucket.legacy.items():
             for item in report.observations:
                 merged.setdefault(item.device_token, {})[node] = item
-        if missing_chunk:
-            status = "missing_chunk"
-        elif present != self.expected_nodes:
-            status = "missing_node"
-        elif not synced:
+        if not synced:
             status = "unsynced"
         elif len(epoch_lengths) != 1 or overlap < self.min_overlap_ms:
             status = "low_overlap"
         elif not merged:
             status = "empty_target"
+        elif missing_chunk:
+            status = "missing_chunk"
+        elif present != self.expected_nodes:
+            status = "missing_node"
         else:
             status = "complete"
-        tokens = {token: "complete" if status == "complete" and set(items) == self.expected_nodes
-                  else ("missing_node" if status == "complete" else status) for token, items in merged.items()}
-        if status == "complete" and "complete" not in tokens.values():
+        # A silent node or one with lost chunks is left out; the other nodes still localize.
+        usable = status in {"complete", "missing_chunk", "missing_node"}
+        tokens = {token: "complete" if usable and len(items) >= self.min_nodes
+                  else ("missing_node" if usable else status) for token, items in merged.items()}
+        if usable and "complete" not in tokens.values():
             status = "missing_node"
         quality = {"session_id": key[0], "epoch_id": key[1], "status": status,
                    "overlap_ms": overlap, "tokens": tokens,

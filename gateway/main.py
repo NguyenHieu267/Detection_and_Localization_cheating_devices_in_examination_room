@@ -4,7 +4,6 @@ import asyncio
 import hashlib
 import logging
 import os
-import threading
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -13,13 +12,12 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.responses import FileResponse, StreamingResponse
 
-from config import DEFAULT_SETTINGS, EXPECTED_NODE_IDS, build_settings
+from config import DEFAULT_SETTINGS, EXPECTED_NODE_IDS
 from csv_store import CsvStore
 from epoch_reconstructor import EpochReconstructor
-from localization import WCLLocalizationEngine
-from models import LocalizationResult, NodeReady, ObservationItem, RoomConfigRequest
+from localization import BayesLocalizationEngine, room_payload
+from models import LocalizationResult, NodeReady, ObservationItem
 from mqtt_ingest import MqttGateway
-from position_filter import PositionEMA
 from collection import DatasetCollection
 from models import AIPosition
 from models import MeasurementRequest
@@ -74,17 +72,13 @@ class WebSocketManager:
 
 class GatewayRuntime:
     def __init__(self) -> None:
-        self.base_settings = DEFAULT_SETTINGS
-        self.settings = self.base_settings
+        self.settings = DEFAULT_SETTINGS
         self.storage = CsvStore(self.settings.collection_csv_path, self.settings.realtime_csv_path)
         logger.info("Collection CSV: %s", self.storage.dataset_path)
 
-        self.localizer = WCLLocalizationEngine(self.settings)
-        # Room changes run on asyncio, while MQTT/expiry can produce positions.
-        self.position_lock = threading.RLock()
-        self.position_filter = PositionEMA(
-            self.settings.position_ema_alpha, self.settings.position_ema_reset_gap
-        )
+        self.room = room_payload(self.settings.room_key)
+        # Collection mode needs only the room layout; fingerprints may not exist yet.
+        self.localizer = None if COLLECTION_MODE else BayesLocalizationEngine(self.settings)
         self.ws_manager = WebSocketManager()
         self.reconstructor = EpochReconstructor(
             expected_nodes=set(EXPECTED_NODE_IDS),
@@ -92,6 +86,7 @@ class GatewayRuntime:
             on_complete=self.on_unified_epoch,
             min_overlap_ms=self.settings.min_overlap_ms,
             on_quality=self.on_epoch_quality,
+            min_nodes=self.settings.min_nodes,
         )
         self.mqtt = MqttGateway(
             self.settings,
@@ -117,23 +112,6 @@ class GatewayRuntime:
             except ValueError:
                 logger.error("Invalid TARGET_DEVICE_MAC=%r", self.settings.target_device_mac)
         return None
-
-    def set_room(self, width_m: float, length_m: float, grid_cell_width_m: float, grid_cell_length_m: float) -> None:
-        with self.position_lock:
-            self.settings = build_settings(
-                width_m,
-                length_m,
-                grid_cell_width_m=grid_cell_width_m,
-                grid_cell_length_m=grid_cell_length_m,
-                base=self.base_settings,
-            )
-            self.localizer = WCLLocalizationEngine(self.settings)
-            self.position_filter.reset()
-        logger.info(
-            "Room changed: %.2f x %.2f m -> cell %.2f x %.2f m -> grid %d cols x %d rows",
-            width_m, length_m, grid_cell_width_m, grid_cell_length_m,
-            self.settings.grid.nx, self.settings.grid.ny,
-        )
 
     def on_node_seen(self, node_id: str, session_id: str, message_type: str) -> None:
         now_ms = int(time.time() * 1000)
@@ -186,42 +164,24 @@ class GatewayRuntime:
             if not self.should_localize(device_token, len(merged)):
                 continue
 
-            with self.position_lock:
-                estimate = self.localizer.localize(node_rssi)
-                if estimate is None:
-                    continue
-                x, y = estimate.x_m, estimate.y_m
-                mode = self.settings.position_filter_mode
-                if mode == "ema":
-                    filtered = self.position_filter.update(session_id, device_token, epoch_id, x, y)
-                    if filtered is None:
-                        continue
-                    x, y = filtered
-                # The displayed zone follows the displayed point, not the raw WCL point.
-                zone = self.localizer.zone_id(x, y) if mode == "ema" else estimate.zone_id
-                result = LocalizationResult(
-                    track_id=device_token,
-                    session_id=session_id,
-                    epoch_id=epoch_id,
-                    zone_id=zone,
-                    x_m=round(x, 3),
-                    y_m=round(y, 3),
-                    raw_x_m=round(estimate.x_m, 3),
-                    raw_y_m=round(estimate.y_m, 3),
-                    raw_zone_id=estimate.zone_id,
-                    filtered_x_m=round(x, 3),
-                    filtered_y_m=round(y, 3),
-                    filtered_zone_id=zone,
-                    position_filter_mode=mode,
-                    position_ema_alpha=self.settings.position_ema_alpha if mode == "ema" else None,
-                    confidence=round(estimate.confidence, 3),
-                    nodes_used=estimate.nodes_used,
-                    rssi_vector_dbm=node_rssi,
-                    timestamp_ms=created_at_ms,
-                    node_packet_count=node_packet_count,
-                    queue_drop_count=self.reconstructor.last_quality.get("queue_drop_count", {}),
-                    overlap_ms=self.reconstructor.last_quality.get("overlap_ms", 0),
-                )
+            estimate = self.localizer.localize(node_rssi)
+            if estimate is None:
+                continue
+            result = LocalizationResult(
+                track_id=device_token,
+                session_id=session_id,
+                epoch_id=epoch_id,
+                zone_id=estimate.zone_id,
+                x_m=round(estimate.x_m, 3),
+                y_m=round(estimate.y_m, 3),
+                top3=estimate.top3,
+                nodes_used=estimate.nodes_used,
+                rssi_vector_dbm=node_rssi,
+                timestamp_ms=created_at_ms,
+                node_packet_count=node_packet_count,
+                queue_drop_count=self.reconstructor.last_quality.get("queue_drop_count", {}),
+                overlap_ms=self.reconstructor.last_quality.get("overlap_ms", 0),
+            )
 
             self.storage.save_localization(result.model_dump())
 
@@ -231,8 +191,8 @@ class GatewayRuntime:
                     self.ws_manager.loop,
                 )
             logger.info(
-                "LOCALIZATION epoch=%s token=%s zone=%s x=%.2f y=%.2f nodes=%d vector=%s",
-                epoch_id, device_token[:10], result.zone_id, result.x_m, result.y_m, result.nodes_used, node_rssi,
+                "LOCALIZATION epoch=%s token=%s top3=%s nodes=%d vector=%s",
+                epoch_id, device_token[:10], result.top3, result.nodes_used, node_rssi,
             )
 
     def on_epoch_quality(self, quality: dict) -> None:
@@ -280,33 +240,21 @@ async def dashboard() -> FileResponse:
 
 @app.get("/health")
 async def health() -> dict[str, Any]:
-    grid = runtime.settings.grid
     return {
         "status": "ok",
         "collection_mode": COLLECTION_MODE,
         "collection_csv_path": str(runtime.storage.dataset_path),
         "realtime_csv_path": str(runtime.storage.realtime_path),
-        "vector_mode": "strict_4",
         "min_overlap_ms": runtime.settings.min_overlap_ms,
         "epoch_counters": dict(runtime.reconstructor.counters),
         "mqtt_connected": runtime.mqtt.connected,
         "expected_nodes": list(EXPECTED_NODE_IDS),
         "nodes": runtime.node_status(),
         "target_configured": runtime.target_token is not None,
-        "position_filter": {
-            "mode": runtime.settings.position_filter_mode,
-            "alpha": runtime.settings.position_ema_alpha,
-            "reset_gap_epochs": runtime.settings.position_ema_reset_gap,
-        },
-        "room": {
-            "width_m": runtime.settings.room_width_m,
-            "length_m": runtime.settings.room_length_m,
-        },
-        "grid": {
-            "nx": grid.nx,
-            "ny": grid.ny,
-            "cell_width_m": runtime.settings.grid_cell_width_m,
-            "cell_length_m": runtime.settings.grid_cell_length_m,
+        "bayes": {
+            "room_key": runtime.settings.room_key,
+            "sigma_db": runtime.settings.bayes_sigma_db,
+            "min_nodes": runtime.settings.min_nodes,
         },
     }
 
@@ -325,48 +273,7 @@ async def epoch_quality(limit: int = 50):
 
 @app.get("/api/v1/room")
 async def get_room() -> dict[str, Any]:
-    grid = runtime.settings.grid
-    return {
-        "width_m": runtime.settings.room_width_m,
-        "length_m": runtime.settings.room_length_m,
-        "grid": runtime.localizer.grid_payload(),
-        "nodes": {
-            "ESP01": {"x_m": 0.0, "y_m": 0.0, "label": "Top Left"},
-            "ESP02": {"x_m": runtime.settings.room_width_m, "y_m": 0.0, "label": "Top Right"},
-            "ESP03": {"x_m": 0.0, "y_m": runtime.settings.room_length_m, "label": "Bottom Left"},
-            "ESP04": {"x_m": runtime.settings.room_width_m, "y_m": runtime.settings.room_length_m, "label": "Bottom Right"},
-        },
-        "grid_config": {
-            "columns": grid.nx,
-            "rows": grid.ny,
-            "cell_width_m": runtime.settings.grid_cell_width_m,
-            "cell_length_m": runtime.settings.grid_cell_length_m,
-            "actual_last_column_width_m": min(
-                runtime.settings.grid_cell_width_m,
-                runtime.settings.room_width_m - runtime.settings.grid_cell_width_m * (grid.nx - 1),
-            ),
-            "actual_last_row_length_m": min(
-                runtime.settings.grid_cell_length_m,
-                runtime.settings.room_length_m - runtime.settings.grid_cell_length_m * (grid.ny - 1),
-            ),
-        },
-    }
-
-
-@app.post("/api/v1/room")
-async def update_room(request: RoomConfigRequest) -> dict[str, Any]:
-    if COLLECTION_MODE:
-        try:
-            runtime.collection.ensure_idle()
-        except ValueError as exc:
-            raise HTTPException(409, str(exc)) from exc
-    runtime.set_room(
-        request.width_m,
-        request.length_m,
-        request.grid_cell_width_m,
-        request.grid_cell_length_m,
-    )
-    return await get_room()
+    return runtime.room
 
 
 @app.post("/api/v1/ai/position")
@@ -380,8 +287,7 @@ async def publish_ai_position(position: AIPosition):
     if position.status == "OK":
         if position.x_m is None or position.y_m is None or position.zone is None:
             raise HTTPException(422, "AI position requires coordinates and zone")
-        if (position.x_m > runtime.settings.room_width_m or
-                position.y_m > runtime.settings.room_length_m):
+        if position.x_m > runtime.room["width_m"] or position.y_m > runtime.room["length_m"]:
             raise HTTPException(422, "AI position is outside room")
     await runtime.ws_manager.broadcast({"message_type": "AI_POSITION", **position.model_dump()})
     return {"status": "ok"}
@@ -431,6 +337,15 @@ async def start_measurement(request: MeasurementRequest):
     require_collection()
     try:
         return runtime.collection.start(request.session_id, request.zone)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@app.post("/api/v1/measurements/{measurement_id}/exclude")
+async def exclude_measurement(measurement_id: str):
+    require_collection()
+    try:
+        return runtime.collection.exclude(measurement_id)
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
 

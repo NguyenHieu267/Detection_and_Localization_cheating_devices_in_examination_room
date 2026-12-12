@@ -56,13 +56,6 @@ class EpochObservation(StrictModel):
             raise ValueError("sniff_end_ms must be greater than sniff_start_ms")
 
 
-class RoomConfigRequest(StrictModel):
-    width_m: float = Field(gt=0.1, le=1000.0)
-    length_m: float = Field(gt=0.1, le=1000.0)
-    grid_cell_width_m: float = Field(gt=0.1, le=1000.0)
-    grid_cell_length_m: float = Field(gt=0.1, le=1000.0)
-
-
 class MeasurementRequest(StrictModel):
     session_id: StrictStr = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     zone: StrictStr = Field(pattern=r"^Z[1-9][0-9]*$")
@@ -76,7 +69,7 @@ class LocalizationResult(StrictModel):
     zone_id: StrictStr
     x_m: float
     y_m: float
-    confidence: float = Field(ge=0.0, le=1.0)
+    top3: list[tuple[StrictStr, float]]
     nodes_used: StrictInt = Field(ge=0)
     rssi_vector_dbm: dict[str, float]
     timestamp_ms: StrictInt = Field(ge=0)
@@ -84,16 +77,6 @@ class LocalizationResult(StrictModel):
     node_packet_count: dict[str, int] = Field(default_factory=dict)
     queue_drop_count: dict[str, int] = Field(default_factory=dict)
     overlap_ms: int = 0
-
-    # Defaults allow older callers/history without claiming that EMA was applied.
-    raw_x_m: float | None = None
-    raw_y_m: float | None = None
-    raw_zone_id: str | None = None
-    filtered_x_m: float | None = None
-    filtered_y_m: float | None = None
-    filtered_zone_id: str | None = None
-    position_filter_mode: Literal["ema", "off"] = "off"
-    position_ema_alpha: float | None = None
 
 
 class RawObservation(StrictModel):

@@ -1,0 +1,40 @@
+{
+  "cell_m": 0.6,
+  "cells": 15,
+  "origin": "top-left corner; x right, y down; metres; lecturer podium at the bottom edge",
+  "nodes": {
+    "ESP01": [9.0, 9.0],
+    "ESP02": [0.0, 9.0],
+    "ESP03": [9.0, 0.0],
+    "ESP04": [0.0, 0.0]
+  },
+  "rooms": {
+    "302": {
+      "description": "Room 302-C4, 28 Nov 2026",
+      "dataset_csv": "database/302c4_02.csv",
+      "runs_csv": "database/302c4_02_runs.csv",
+      "exclude": [],
+      "cols": [[2, 3], [4, 5], [7, 8], [11, 12], [13, 14]],
+      "rows": [[3, 3], [5, 5], [7, 7], [9, 9], [11, 12]],
+      "override": {}
+    },
+    "401_1": {
+      "description": "Room 401-C4, 18 Nov 2026",
+      "dataset_csv": "database/401c4.csv",
+      "runs_csv": "database/401c4_runs.csv",
+      "exclude": [],
+      "cols": [[2, 3], [4, 5], [8, 9], [11, 12], [13, 14]],
+      "rows": [[2, 3], [5, 5], [7, 7], [9, 10], [11, 12]],
+      "override": {"Z9": [9, 9], "Z2": [9, 9]}
+    },
+    "401_2": {
+      "description": "Room 401-C4, 28 Nov 2026",
+      "dataset_csv": "database/401c4_02.csv",
+      "runs_csv": "database/401c4_02_runs.csv",
+      "exclude": ["Z18_run01"],
+      "cols": [[2, 3], [4, 5], [8, 9], [11, 12], [13, 14]],
+      "rows": [[2, 3], [5, 5], [7, 7], [9, 10], [11, 12]],
+      "override": {}
+    }
+  }
+}

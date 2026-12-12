@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 import os
-import math
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -21,14 +20,6 @@ if COLLECTION_DURATION_S < 1 or COLLECTION_RECEIVE_WAIT_MS < 0:
 
 
 @dataclass(frozen=True)
-class GridConfig:
-    nx: int
-    ny: int
-    cell_width_m: float
-    cell_length_m: float
-
-
-@dataclass(frozen=True)
 class Settings:
     # MQTT
     mqtt_host: str = os.getenv("MQTT_HOST", "127.0.0.1")
@@ -44,21 +35,15 @@ class Settings:
     min_overlap_ms: int = int(os.getenv("MIN_OVERLAP_MS", "600"))
     max_mqtt_bytes: int = 65536
 
-    # Filter coordinates after WCL, leaving RSSI and confidence unchanged.
-    position_filter_mode: str = os.getenv("POSITION_FILTER_MODE", "ema").strip().lower()
-    position_ema_alpha: float = float(os.getenv("POSITION_EMA_ALPHA", "0.35"))
-    position_ema_reset_gap: int = int(os.getenv("POSITION_EMA_RESET_GAP", "3"))
-
     # CSV files; paths are resolved relative to the project, independent of terminal cwd.
     collection_csv_path: str = csv_path(os.getenv("COLLECTION_CSV_PATH", "database/dataset-raw.csv"))
     realtime_csv_path: str = csv_path(os.getenv("REALTIME_CSV_PATH", "database/localization.csv"))
 
-    # Room and editable grid CELL SIZE. The Gateway automatically derives
-    # the number of columns/rows from the room dimensions.
-    room_width_m: float = float(os.getenv("ROOM_WIDTH_M", "8.0"))
-    room_length_m: float = float(os.getenv("ROOM_LENGTH_M", "12.0"))
-    grid_cell_width_m: float = float(os.getenv("GRID_CELL_WIDTH_M", "2.0"))
-    grid_cell_length_m: float = float(os.getenv("GRID_CELL_LENGTH_M", "4.0"))
+    # Bayes fingerprint: ROOM_KEY is a room in gateway/groundtruth.json; its fingerprints
+    # come from gateway/prepare_data.py. Sigma 8 dB had the lowest cross-day log-loss.
+    room_key: str = os.getenv("ROOM_KEY", "401_2")
+    bayes_sigma_db: float = float(os.getenv("BAYES_SIGMA_DB", "8"))
+    min_nodes: int = int(os.getenv("MIN_NODES", "3"))
 
     # First-test device focus. The firmware may still publish every device;
     # the gateway localizes only this one when a target is configured.
@@ -77,66 +62,12 @@ class Settings:
 
     max_ws_clients: int = int(os.getenv("MAX_WS_CLIENTS", "64"))
 
-    def __post_init__(self) -> None:
-        if self.position_filter_mode not in {"ema", "off"}:
-            raise ValueError("POSITION_FILTER_MODE must be ema or off")
-        if not 0 < self.position_ema_alpha <= 1:
-            raise ValueError("POSITION_EMA_ALPHA must be in (0, 1]")
-        if self.position_ema_reset_gap < 1:
-            raise ValueError("POSITION_EMA_RESET_GAP must be >= 1")
-
     @property
-    def grid(self) -> GridConfig:
-        return make_grid(
-            self.room_width_m,
-            self.room_length_m,
-            self.grid_cell_width_m,
-            self.grid_cell_length_m,
-        )
+    def fingerprint_path(self) -> str:
+        return str(PROJECT_ROOT / "gateway" / "output" / f"fingerprint_{self.room_key}.json")
 
 
 EXPECTED_NODE_IDS = ("ESP01", "ESP02", "ESP03", "ESP04")
-
-
-def make_grid(room_width_m: float, room_length_m: float, cell_width_m: float, cell_length_m: float) -> GridConfig:
-    """Build a grid from the requested physical cell size.
-
-    The number of columns/rows is derived automatically with ceil(). If the
-    requested cell size does not divide the room exactly, the final column or
-    row is narrower/shorter so the grid still covers the whole room.
-    """
-    width = max(float(room_width_m), 0.1)
-    length = max(float(room_length_m), 0.1)
-    target_cell_width = max(float(cell_width_m), 0.1)
-    target_cell_length = max(float(cell_length_m), 0.1)
-    nx = max(1, math.ceil(width / target_cell_width))
-    ny = max(1, math.ceil(length / target_cell_length))
-    return GridConfig(
-        nx=nx,
-        ny=ny,
-        cell_width_m=target_cell_width,
-        cell_length_m=target_cell_length,
-    )
-
-
-def build_settings(
-    room_width_m: float,
-    room_length_m: float,
-    *,
-    base: Settings,
-    grid_cell_width_m: float | None = None,
-    grid_cell_length_m: float | None = None,
-) -> Settings:
-    """Return settings with room-scaled corner anchors and cell-size-based grid."""
-    cell_width = base.grid_cell_width_m if grid_cell_width_m is None else max(0.1, float(grid_cell_width_m))
-    cell_length = base.grid_cell_length_m if grid_cell_length_m is None else max(0.1, float(grid_cell_length_m))
-    return replace(
-        base,
-        room_width_m=float(room_width_m),
-        room_length_m=float(room_length_m),
-        grid_cell_width_m=cell_width,
-        grid_cell_length_m=cell_length,
-    )
 
 
 DEFAULT_SETTINGS = Settings()
