@@ -1,0 +1,15 @@
+\begin{tikzpicture}[every node/.append style={text width=21mm}]
+  \fill[dblue] (0,0) circle (1.6mm) coordinate (s);
+  \node[blk] (me) at (2.4,0) {\textbf{Measuring}};
+  \node[blk] (re) at (6.6,0) {\textbf{Receiving}};
+  \node[blkg] (co) at (11.0,1.4) {\textbf{Completed}};
+  \node[blko] (pa) at (11.0,-1.4) {\textbf{Partial}};
+  \node[blkr] (ex) at (14.6,0) {\textbf{Excluded}};
+  \draw[arr] (s) -- node[elbl, above, fill=none, text width=] {\small start} (me);
+  \draw[arr] (me) -- node[elbl, above, text width=] {30\,s elapsed} (re);
+  \draw[arr] (re) |- node[elbl, pos=0.75, above, text width=] {3\,s wait, no interruption} (co);
+  \draw[arr] (re) |- node[elbl, pos=0.75, above, text width=] {node not ready or drops} (pa);
+  \draw[arr] (me.south) -- ++(0,-2.0) -| node[elbl, pos=0.25, below, text width=] {gateway stopped or crashed} (pa.south);
+  \draw[arrr] (co) -| node[elbl, pos=0.25, above, text width=] {Exclude} (ex);
+  \draw[arrr] (pa) -| node[elbl, pos=0.25, below, text width=] {Exclude} (ex);
+\end{tikzpicture}

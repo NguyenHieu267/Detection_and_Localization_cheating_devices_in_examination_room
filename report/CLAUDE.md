@@ -31,9 +31,9 @@ Trong phần kết luận, liệt kê lại 5 yêu cầu và nói rõ yêu cầu
 |---|---|---|
 | P. Bahl, V. N. Padmanabhan, "RADAR: An In-Building RF-based User Location and Tracking System," IEEE INFOCOM 2000 | Ch.2, fingerprint, công thức D_c | Link hiện tại là IEEE Xplore (bị khóa); cần bản PDF mở |
 | T. Roos et al., "A Probabilistic Approach to WLAN User Location Estimation," Int. J. Wireless Inf. Networks, 2002 | Ch.2, Bayes | Chỉ có DOI Springer (bị khóa); cần bản PDF mở |
-| T. Yu et al., "A Guide of Fingerprint Based Radio Emitter Localization using Multiple Sensors," IEICE Trans. Commun., 2018, arXiv:1804.02124 | Ch.2 Related work (ứng dụng chống gian lận phòng thi) | Chưa thêm vào refs.bib; cần kiểm tra lại |
-| A. Redondi, M. Cesana, 2017 (4 sniffer ở góc phòng) | Ch.2 Related work | Chưa có thông tin đầy đủ (tên bài, nơi đăng, link) |
-| Nguồn cho 5 giải pháp chống gian lận (camera AI, nhận diện khuôn mặt, máy dò, giám sát màn hình, giám sát âm thanh) | Ch.1 Motivation | Chưa có nguồn |
+| T. Yu et al., "A Guide of Fingerprint Based Radio Emitter Localization using Multiple Sensors," IEICE Trans. Commun., 2018, arXiv:1804.02124 | Ch.2 Related work (ứng dụng chống gian lận phòng thi) | Đã thêm (`yu2018guide`), kiểm tra trên arXiv |
+| A. Redondi, M. Cesana, 2017 (4 sniffer ở góc phòng) | Ch.2 Related work | Đã thêm (`redondi2018passive`): "Building up knowledge through passive WiFi probes", Computer Communications 117, 2018; là bài tổng quan về sniffer thụ động, không phải bố trí 4 node ở góc |
+| Nguồn cho 5 giải pháp chống gian lận (camera AI, nhận diện khuôn mặt, máy dò, giám sát màn hình, giám sát âm thanh) | Ch.1 Motivation | Đã thêm 5 nguồn sinh viên gửi (haider2025pose, tavakolian2018face, liu2016headphone, hackerrank_tab, ege2023talent) |
 
 ---
 
@@ -45,14 +45,13 @@ Giữ đúng cấu trúc report hiện tại, không thêm/bớt/đổi thứ t�
 2. Instructor's Signature
 3. Declaration of Authenticity
 4. Acknowledgment
-5. Member Contributions
-6. Abstract
-7. Table of Glossary
-8. Contents
-9. List of Tables
-10. List of Figures
-11. Nội dung, 6 chương: Introduction, Theoretical Background, System Design and Implementation, Experiment and Evaluation, Conclusion, Plan For Phase 2
-12. References
+5. Abstract
+6. Table of Glossary
+7. Contents
+8. List of Tables
+9. List of Figures
+10. Nội dung, 6 chương: Introduction, Theoretical Background, System Design and Implementation, Experiment and Evaluation, Conclusion, Plan For Phase 2
+11. References
 
 Appendix hiện đang tắt, không bật lại.
 
@@ -74,9 +73,9 @@ Appendix hiện đang tắt, không bật lại.
 
 ## 5. Dữ liệu dự án 
 
-Thông tin dưới đây do nhóm cung cấp; các thư mục phân tích gốc không nằm trong repo. Chỉ dùng các con số ở đây, hoặc con số kiểm tra được trong `database/` và `localization/`. Con số nào không có thì hỏi sinh viên.
+Thông tin dưới đây do nhóm cung cấp; các thư mục phân tích gốc không nằm trong repo. Chỉ dùng các con số ở đây, hoặc con số kiểm tra được trong `database/` và `gateway/output/` (sinh ra bởi `gateway/prepare_data.py` và `gateway/evaluate.py`). Con số nào không có thì hỏi sinh viên.
 
-**Hiện tại không sửa và không thêm số liệu kết quả vào report**, cho tới khi sinh viên cập nhật code và báo lại. Thông tin thiết lập ở 5.1 (vị trí node, độ cao, thiết bị) thì được dùng.
+Số liệu kết quả lấy từ `gateway/output/eval/` (σ = 8 dB). Toàn bài dùng lưới 9 × 9 m (15 × 15 ô 0.6 m, gốc góc trên trái) theo `gateway/groundtruth.json`; không ghi kích thước đo bằng thước. Không dùng phòng nhỏ 4.3 × 4.2 m và file Excel trong `docs/bayes/`.
 
 ### 5.1. Phần cứng và thiết lập
 - **4 ESP32** đặt ở **4 góc phòng**, cao **155 cm**. ESP01 góc dưới phải (gần bàn giáo viên/máy tính), ESP02 góc dưới trái (cửa), ESP03 góc trên phải, ESP04 góc trên trái. Bục giảng ở phía dưới.
@@ -97,11 +96,11 @@ Thông tin dưới đây do nhóm cung cấp; các thư mục phân tích gốc 
 1. **Không bịa số liệu.** Mọi con số kết quả phải được đo hoặc do sinh viên cung cấp. Chỗ cần số mà chưa có: viết \pending{…}.
 2. **Không bịa tài liệu tham khảo.** Chỉ trích dẫn tài liệu hoặc tài liệu AI đã mở được và kiểm tra tiêu đề, tác giả, năm, nơi đăng. Không bịa DOI, số trang, tập/số. Nếu không kiểm tra được thì để \pending{…}.
 3. **Không gán cho tài liệu một kết quả mà nó không nói.** Ví dụ: không viết bài Waddar 2025 "đạt sai số dưới 1 m" vì tóm tắt của họ chỉ ghi phần trăm.
-4. **Không trình bày 93–98 % như độ chính xác thật của hệ thống.** Con số đại diện là kết quả khác ngày (khoảng 30 % đúng bàn, khoảng 70 % đúng hoặc kề, top‑3 chứa bàn thật hoặc kề 88–96 %).
+4. **Không trình bày kết quả cùng lượt đo (92–100 %) như độ chính xác thật của hệ thống.** Con số đại diện là kết quả khác ngày ở 401: top‑1 27–28 %, top‑3 47–48 % (ngẫu nhiên 4 % / 12 %). Không dùng chỉ số "đúng hoặc kề".
 5. **Không bịa phần đã làm.** Nếu giao diện hiển thị, cảnh báo thời gian thực, hay một buổi đo nào đó chưa có trong tài liệu, hỏi sinh viên hoặc để `\pending{…}`; không mô tả như đã làm xong.
 6. **Không chép nguyên văn** đoạn dài từ bài báo. Diễn giải bằng lời mình và trích nguồn.
 7. Phân biệt rõ **đã kiểm chứng** (đo hoặc chạy được) với **suy luận / đề xuất**. Dùng câu như "kết quả cho thấy" cho cái đã đo, "có thể", "đề xuất" cho cái chưa kiểm chứng.
-8. Hình ảnh: chỉ dùng hình có trong thư mục dự án hoặc do sinh viên đưa. Hình vẽ lại sơ đồ khối thì ghi "Nguồn: nhóm thực hiện".
+8. Hình ảnh: chỉ dùng hình có trong thư mục dự án hoặc do sinh viên đưa.
 
 ---
 

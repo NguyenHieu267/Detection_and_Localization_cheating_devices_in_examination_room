@@ -1,0 +1,14 @@
+\begin{tikzpicture}[every node/.append style={text width=26mm}]
+  \node[blk] (in) at (0,0) {Validated MQTT chunks of the four nodes};
+  \node[blko, diamond, aspect=2.2, text width=28mm, inner sep=0pt, font=\small\bfseries] (m) at (4.4,0) {COLLECTION\\\_MODE};
+  \node[blk] (c1) at (7.6,1.5) {Operator selects a desk, places the phone};
+  \node[blk] (c2) at (10.9,1.5) {30\,s run: each frame $\rightarrow$ one CSV row};
+  \node[blkg] (c3) at (14.2,1.5) {Dataset CSV + runs CSV};
+  \node[blk] (r1) at (7.6,-1.5) {Median RSSI per node per second};
+  \node[blk] (r2) at (10.9,-1.5) {Bayes on the nodes with data ($\geq 3$)};
+  \node[blko] (r3) at (14.2,-1.5) {Top-3 desks with \% on the dashboard};
+  \draw[arr] (in) -- (m);
+  \draw[arr] (m.north) |- node[elbl, pos=0.25, left, text width=] {true} (c1);
+  \draw[arr] (m.south) |- node[elbl, pos=0.25, left, text width=] {false} (r1);
+  \foreach \u/\v in {c1/c2,c2/c3,r1/r2,r2/r3} \draw[arr] (\u) -- (\v);
+\end{tikzpicture}

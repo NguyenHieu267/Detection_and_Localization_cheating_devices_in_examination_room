@@ -1,0 +1,15 @@
+\begin{tikzpicture}[every node/.append style={text width=26mm}]
+  \node[blkg, text width=30mm] (a) at (-0.3,1.5) {\footnotesize\texttt{database/*.csv}\\one row per frame};
+  \node[blkg, text width=30mm] (b) at (-0.3,0) {\footnotesize\texttt{*\_runs.csv}\\status of each run};
+  \node[blkg, text width=30mm] (g) at (-0.3,-1.5) {\footnotesize\texttt{groundtruth.json}\\desks and nodes};
+  \node[blk] (p) at (3.5,0) {\textbf{\small prepare\_data.py}\\\small keep Completed runs};
+  \node[blk] (s) at (7.0,0) {Median per node per second};
+  \node[blk] (w) at (10.5,0) {Mean of 10\,s windows};
+  \node[blkg] (wj) at (14.0,0) {\footnotesize\texttt{windows.json}};
+  \node[blkg, text width=29mm] (fp) at (10.5,-2.3) {\footnotesize\texttt{fingerprint\_}\\\footnotesize\texttt{<room>.json}};
+  \node[blko] (gw) at (7.0,-2.3) {Gateway real-time mode};
+  \node[blk] (ev) at (14.0,-2.3) {\textbf{evaluate.py}\\\small splits, $\sigma$, methods};
+  \node[blkg] (r) at (14.0,-4.6) {\small results, tables, figures};
+  \foreach \u in {a,b,g} \draw[arr] (\u.east) -- (p.west);
+  \foreach \u/\v in {p/s,s/w,w/wj,w/fp,fp/gw,wj/ev,ev/r} \draw[arr] (\u) -- (\v);
+\end{tikzpicture}

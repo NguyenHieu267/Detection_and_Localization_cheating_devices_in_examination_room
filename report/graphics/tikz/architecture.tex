@@ -1,0 +1,31 @@
+\begin{tikzpicture}[every node/.append style={text width=27mm}]
+  \node[blkn] (ph) at (1.6,0) {\textbf{Target phone}\\\small Wi-Fi hotspot};
+  \node[blk] (nd) at (7.5,0) {\textbf{4 ESP32 nodes}\\\small ESP01--ESP04};
+  \node[blko] (br) at (13.4,0) {\textbf{Mosquitto broker}\\\small laptop};
+  \node[blk] (in) at (7.5,-2.6) {\textbf{MQTT ingest}\\\small schema validation};
+  \node[blk] (co) at (3.2,-4.8) {\textbf{Collection mode}\\\small labelled runs};
+  \node[blk] (ep) at (11.8,-4.8) {\textbf{Epoch reconstruction}\\\small median per node};
+  \node[blk] (ba) at (11.8,-7.0) {\textbf{Bayes engine}\\\small top-3 desks};
+  \node[blkg] (ds) at (3.2,-9.4) {\textbf{Dataset CSV}\\\small + runs CSV};
+  \node[blk] (pd) at (3.2,-11.6) {\textbf{prepare\_data.py}\\\small runs, 10\,s windows};
+  \node[blkg, text width=36mm] (fp) at (7.5,-11.6) {\small\texttt{fingerprint\_}\\\small\texttt{<room>.json}};
+  \node[blk] (ev) at (3.2,-13.8) {\textbf{evaluate.py}\\\small results of Chapter 4};
+  \node[blko] (ui) at (11.8,-9.4) {\textbf{Web dashboard}\\\small WebSocket};
+  \node[blkg, text width=34mm] (lc) at (11.8,-11.6) {\small\texttt{localization.csv}};
+  \draw[arrd] (ph) -- node[elbl, above=1mm, fill=none, text width=] {Wi-Fi frames} (nd);
+  \draw[arr] (nd) -- node[elbl, above=1mm, fill=none, text width=] {MQTT, 1\,s epochs} (br);
+  \draw[arr] (br) |- (in);
+  \draw[arr] (in) -| node[elbl, pos=0.25, above, text width=] {collection} (co);
+  \draw[arr] (in) -| node[elbl, pos=0.25, above, text width=] {real time} (ep);
+  \draw[arr] (ep) -- (ba);
+  \draw[arr] (co) -- (ds);
+  \draw[arr] (ds) -- (pd);
+  \draw[arr] (pd) -- (fp);
+  \draw[arr] (pd) -- (ev);
+  \draw[arrd] (fp.north) |- node[elbl, pos=0.25, right, text width=] {loaded at start} (ba.west);
+  \draw[arr] (ba) -- (ui);
+  \draw[arr] (ba.east) -- ++(0.7,0) |- (lc.east);
+  \begin{scope}[on background layer]
+    \node[grp, fit=(in)(co)(ep)(ba), label={[grplbl, anchor=north west]north west:Gateway (FastAPI)}] {};
+  \end{scope}
+\end{tikzpicture}

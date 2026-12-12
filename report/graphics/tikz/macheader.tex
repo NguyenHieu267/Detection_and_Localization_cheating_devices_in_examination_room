@@ -1,0 +1,11 @@
+\begin{tikzpicture}[f/.style={blk, rounded corners=0pt, minimum height=11mm, font=\small}]
+  \node[f, minimum width=17mm] (fc) at (0,0) {Frame\\Control};
+  \node[f, minimum width=17mm, right=0pt of fc] (du) {Duration\\/ ID};
+  \node[f, minimum width=21mm, right=0pt of du] (a1) {Address 1\\(receiver)};
+  \node[f, minimum width=21mm, right=0pt of a1, draw=dred, fill=lred, line width=1.4pt, font=\small\bfseries] (a2) {Address 2\\(transmitter)};
+  \node[f, minimum width=21mm, right=0pt of a2] (a3) {Address 3\\(BSSID)};
+  \node[f, minimum width=17mm, right=0pt of a3] (sc) {Sequence\\Control};
+  \node[f, minimum width=14mm, right=0pt of sc, draw=dgray, fill=lgray] (bd) {Frame\\body};
+  \foreach \n/\b in {fc/2, du/2, a1/6, a2/6, a3/6, sc/2} \node[below=1pt of \n, font=\footnotesize] {\b\ bytes};
+  \node[above=2mm of a2, font=\small, text=dred] {compared with the target MAC};
+\end{tikzpicture}

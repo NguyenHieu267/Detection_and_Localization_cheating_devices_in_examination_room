@@ -1,0 +1,8 @@
+\begin{tikzpicture}[node distance=5mm, every node/.append style={text width=23mm}]
+  \node[blk] (a) {\textbf{Prototype}\\[1pt]\small firmware, MQTT, dashboard};
+  \node[blk, right=of a] (b) {\textbf{Collection mode}\\[1pt]\small raw-frame CSV, labelled 30\,s runs};
+  \node[blkg, right=of b] (c) {\textbf{Examination rooms}\\[1pt]\small 401 (18, 28 Nov), 302 (28 Nov)};
+  \node[blk, right=of c] (d) {\textbf{Localization}\\[1pt]\small Bayes, MLP, $k$NN, cross-day test};
+  \node[blko, right=of d] (e) {\textbf{Integration}\\[1pt]\small real-time top-3 desks};
+  \foreach \u/\v in {a/b,b/c,c/d,d/e} \draw[arr] (\u) -- (\v);
+\end{tikzpicture}

@@ -1,0 +1,9 @@
+\begin{tikzpicture}[node distance=5mm, every node/.append style={text width=22mm}]
+  \node[blk] (a) {Median RSSI per node};
+  \node[blk, right=of a] (b) {Clip to the calibrated range};
+  \node[blk, right=of b] (c) {RSSI $\rightarrow$ distance $d_i$ (\cref{eq:calib})};
+  \node[blk, right=of c] (d) {Linear initial estimate (\cref{eq:mlatlin})};
+  \node[blko, right=of d, text width=25mm] (e) {Weighted least squares (\cref{eq:mlat})};
+  \node[blkg, below=8mm of e, text width=25mm] (f) {$(x^*, y^*)$ and desk};
+  \foreach \u/\v in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\u) -- (\v);
+\end{tikzpicture}

@@ -10,28 +10,33 @@
 
 \section{Plan For Phase 2}
 
-Based on the limitations found in the first phase (\cref{chap:concl}), the Capstone Project focuses on the last two goals of \cref{chap:intro}: accurate localization across rooms and the detection of real unknown devices. The planned work is grouped as follows.
+Based on the limitations found in the first phase (\cref{chap:concl}), the Capstone Project will focus on the last two goals of \cref{chap:intro}: accurate localization across rooms and the detection of real unknown devices. For each item below, the current state is stated first, followed by the planned solution and the way it will be verified.
 
 \subsection{Accurate Localization Across Rooms}
 
 \begin{itemize}
-  \item \textbf{More sessions and rooms:} Measure several $9 \times 9$\,m examination rooms on different days, with more than one run per desk and in a varied desk order, so that the drift of the signal over time can be separated from the effect of the position.
-  \item \textbf{Cross-session evaluation:} Evaluate every method with the map and the test taken from different sessions (\cref{sec:eval-protocol}), for example a map of room 401 from 18 November tested on all 25 desks of 28 November, and study how to rebuild or merge maps just before an examination.
-  \item \textbf{Node layout:} Study whether additional nodes, for example along the walls, improve the separation of neighbouring desks compared with four nodes at the corners.
-  \item \textbf{Combination of methods:} Use the Bayes fingerprint for desks and the MLP classifier when no fingerprint matches well.
+  \item \textbf{Adding more datasets:} The first phase produced only three datasets in two rooms, with mostly one 30\,s run per desk, that is, 81 windows of 10\,s per dataset. This amount of data is small for building a reliable fingerprint map and is too small for training the learning-based methods, which were not better than the Bayes fingerprint. More datasets will therefore be collected: several $9 \times 9$\,m examination rooms will be measured, each room in at least three sessions on different days, with at least two runs per desk and with the desks measured in a random order instead of from Z1 to Z25. The random order will separate the drift of the signal over time from the effect of the position (\cref{fig:drift}). The new datasets will be processed by the same scripts, and the cross-day top-1 and top-3 rates of every room will be compared with the current 27--28\,\% and 47--48\,\%.
+  \item \textbf{Data diversity:} All data of the first phase were measured in empty rooms, with one phone acting as a hotspot and placed on the desk. Between two days the fingerprint of the same desk changed by 6.5\,dB (RMS), almost as much as the 7.6\,dB between neighbouring desks, so the map of one day describes another day poorly. The data will be made more diverse: measurements will be taken at different times of the day, with doors and windows open and closed, with people seated in the room, with the phone in a pocket, in a bag and on the desk, and with several phone models. On these data, two methods that may reduce the day-to-day change will be tested: updating the map with a few reference runs measured just before an examination, and using the differences of RSSI between the nodes instead of absolute values, which removes a common offset of the transmit power of the phone.
+  \item \textbf{Node layout:} With four nodes at the corners, only 16--19 of the 25 desks of a dataset receive the strongest signal at the nearest node, and neighbouring desks have similar fingerprints. Layouts with six to eight nodes, with the additional nodes along the walls, will be measured and compared with the four-corner layout on the same splits, to determine whether more nodes separate neighbouring desks better.
+  \item \textbf{Live test of the real-time mode:} The Bayes engine of the gateway has been verified offline and with replayed frames only. It will be tested with the four nodes and a phone placed at known desks; the results written to \texttt{localization.csv} will be compared with the offline one-second results of the same map (\cref{tab:smoothing}), and the delay between a frame and its display on the dashboard will be measured.
 \end{itemize}
 
 \subsection{Real Unknown-Device Detection}
 
 \begin{itemize}
-  \item \textbf{Unknown devices:} Add automatic detection of unknown devices, with a whitelist of legitimate sources (access points, the invigilators' devices, the nodes), so that every unknown source is localized to a desk automatically.
-  \item \textbf{Real phone behaviour:} Test several phone models, phones as Wi-Fi clients instead of hotspots, probe requests with random MAC addresses, and rooms occupied by candidates.
-  \item \textbf{Real-time alerts:} Add the Bayes desk estimate to the real-time mode of the gateway, with the fingerprint map loaded from the collected CSV files, and show an alert with the top three suspicious desks on the dashboard.
-  \item \textbf{Test in real examinations:} Evaluate the complete system during real examinations to assess its accuracy, its false-alarm rate and its scalability.
+  \item \textbf{Unknown devices:} The nodes currently follow one device whose MAC address is configured in advance. A whitelist of legitimate sources (access points, the invigilators' devices and the nodes) will be added, and every other source that is heard by at least three nodes during several consecutive epochs will be treated as an unknown device and localized automatically.
+  \item \textbf{Random MAC addresses:} A phone that is not connected to a network sends probe requests, often with a random MAC address that changes over time, so one device can appear as several sources. Methods that group these frames into one device, for example by the content of the probe requests and by the timing and RSSI of the frames, will be studied.
+  \item \textbf{Real phone behaviour:} Several phone models will be tested as Wi-Fi clients, with the screen on and off and in normal use, to measure how many frames they send per second and whether this is enough for a per-second estimate.
+  \item \textbf{Detection rate:} The rate of correct and false detections, which could not be measured in the first phase, will be measured with scenarios in which a known number of devices is present in the room among legitimate transmitters.
+  \item \textbf{Real-time alerts:} The dashboard will show an alert with the top three suspicious desks when an unknown device is detected, so that the invigilator can check these desks.
+  \item \textbf{Test in real examinations:} The complete system will be evaluated during real examinations to assess its accuracy, its rate of correct and false detections, and its scalability.
 \end{itemize}
 
 \subsection{System Improvements}
 
 \begin{itemize}
-  \item \textbf{Firmware:} Add over-the-air (OTA) updates and move to the 800/200\,ms epoch timing.
+  \item \textbf{Node health monitoring:} In the first phase one node was reported to receive frames less regularly, and its cause could not be determined. The nodes will publish a diagnostic message every few seconds (free heap, drop counters, RSSI of the access point and number of frames received), and the dashboard will show the frame rate of every node over time. An early warning will be shown when the frame rate of a node falls clearly below that of the other nodes, before the node stops completely, so that the problem can be traced to the firmware, the board or its position.
+  \item \textbf{Firmware updates:} Over-the-air (OTA) updates will be added, so that the nodes do not need to be removed from the wall to install a new firmware.
+  \item \textbf{Epoch timing:} An 800/200\,ms split of the epoch between sniffing and publishing will be tested, to capture more frames per epoch without losing chunks.
+  \item \textbf{Localization methods:} When more runs per desk are available, a standard deviation per node and per desk, as in Horus~\cite{youssef2005horus}, and the combination of the Bayes fingerprint with a learning-based classifier will be evaluated on the same splits.
 \end{itemize}

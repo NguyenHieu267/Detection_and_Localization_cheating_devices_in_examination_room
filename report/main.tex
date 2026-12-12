@@ -15,9 +15,11 @@
 
 % Cross-references
 \usepackage[nameinlink]{cleveref}
+\usepackage{xurl}
 
 % Figures: graphicx and caption are already loaded by hcmut-thesis.cls.
 \usepackage{float}
+\usepackage{adjustbox}
 
 % Tables
 \usepackage{longtable}
@@ -34,6 +36,38 @@
   keywordstyle=\color{blue!60!black}\bfseries, commentstyle=\color{green!40!black}\itshape,
   stringstyle=\color{red!50!black}, showstringspaces=false, upquote=true}
 \newcommand{\pending}[1]{\textcolor{red}{[TODO: #1]}}
+
+% Block-diagram style shared by all TikZ figures
+\definecolor{dblue}{HTML}{1F5FAE}\definecolor{lblue}{HTML}{E8F1FC}
+\definecolor{dred}{HTML}{C0392B}\definecolor{lred}{HTML}{FDECEC}
+\definecolor{dgreen}{HTML}{1B7F55}\definecolor{lgreen}{HTML}{E4F5EC}
+\definecolor{dorange}{HTML}{C25A00}\definecolor{lorange}{HTML}{FEF0E3}
+\definecolor{dgray}{HTML}{5F6B7A}\definecolor{lgray}{HTML}{F1F3F5}
+\tikzset{
+  blk/.style={draw=dblue, fill=lblue, rounded corners=4pt, line width=0.8pt, align=center,
+    font=\small, inner sep=4pt, minimum height=11mm},
+  blkr/.style={blk, draw=dred, fill=lred, font=\small\bfseries},
+  blkg/.style={blk, draw=dgreen, fill=lgreen},
+  blko/.style={blk, draw=dorange, fill=lorange},
+  blkn/.style={blk, draw=dgray, fill=lgray},
+  arr/.style={-{Stealth[length=2.6mm]}, draw=dblue, line width=0.9pt},
+  arrr/.style={arr, draw=dred},
+  arrd/.style={arr, dashed, draw=dgray},
+  elbl/.style={font=\footnotesize, inner sep=1.5pt, fill=white, text=black},
+  grp/.style={draw=dgray, dashed, rounded corners=6pt, line width=0.6pt, inner sep=3mm},
+  grplbl/.style={font=\small\bfseries, text=dgray},
+}
+
+% Serial-monitor style box for firmware logs
+\definecolor{termbg}{HTML}{1E1E1E}\definecolor{termfg}{HTML}{D4D4D4}
+\definecolor{bootc}{HTML}{4FC1FF}\definecolor{timec}{HTML}{DCDCAA}
+\definecolor{wific}{HTML}{6A9955}\definecolor{rawc}{HTML}{CE9178}
+\newsavebox{\serialbx}
+\newenvironment{serialbox}
+  {\par\smallskip\noindent\begin{lrbox}{\serialbx}\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}%
+   \ttfamily\footnotesize\color{termfg}\raggedright\setlength{\parindent}{0pt}}
+  {\end{minipage}\end{lrbox}\colorbox{termbg}{\usebox{\serialbx}}\par\smallskip}
+\newcommand{\stag}[2]{\textcolor{#1}{\bfseries #2}}
 
 % ============================================================
 % CHAPTER FORMATTING (MEMOIR CLASS)
@@ -118,7 +152,7 @@
 \stuname{
   \textbf{STUDENT 1:} & NGUYỄN HIẾU -- 2352327 \\
   \textbf{STUDENT 2:} & VÕ MINH QUÂN -- 2353022 \\
-  \textbf{STUDENT 3:} & PHAN NGUYỄN TIẾN ĐẠT -- 2352241
+  \textbf{STUDENT 3:} & PHAN NGUYÊN TIẾN ĐẠT -- 2352241
 }
 
 % Optional class commands, when needed:

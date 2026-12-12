@@ -1,0 +1,16 @@
+\begin{tikzpicture}[note/.style={blk, minimum height=8mm, font=\small, text width=38mm},
+    msg/.style={arr}, mlbl/.style={elbl, above, fill=none}]
+  \foreach \x/\n/\s in {0/Phone/blkn, 3.5/ESP01--ESP04/blk, 7/Mosquitto/blko, 10.5/Gateway/blk, 14/Dashboard/blko} {
+    \node[\s, text width=27mm, font=\small\bfseries] at (\x,0) {\n};
+    \draw[dgray, line width=0.6pt, densely dashed] (\x,-0.6) -- (\x,-9.6);
+  }
+  \draw[arrd] (0,-1.3) -- node[mlbl] {Wi-Fi frames} (3.5,-1.3);
+  \node[note] at (3.5,-2.3) {sniff 700\,ms, keep the target MAC, SNTP timestamp};
+  \draw[msg] (3.5,-3.4) -- node[mlbl] {observation chunks} (7,-3.4);
+  \draw[msg] (7,-4.2) -- node[mlbl] {chunks of epoch $k$} (10.5,-4.2);
+  \node[note] at (10.5,-5.1) {wait for all chunks or 1.8\,s; median RSSI per node};
+  \node[note, draw=dgreen, fill=lgreen] at (10.5,-6.6) {$\geq 3$ nodes: $P(c \mid \mathbf{r})$ for the 25 desks};
+  \draw[msg] (10.5,-7.6) -- node[mlbl] {top-3 desks with \%} (14,-7.6);
+  \node[note, draw=dred, fill=lred] at (10.5,-8.7) {$< 3$ nodes: no estimate for this epoch};
+  \node[grp, fit={(-1.3,-0.8) (15.3,-9.5)}, label={[grplbl, anchor=north east]north east:loop: every epoch (1000\,ms)}] {};
+\end{tikzpicture}

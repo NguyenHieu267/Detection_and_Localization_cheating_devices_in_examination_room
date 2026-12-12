@@ -6,252 +6,280 @@
 \chapter{Experiment and Evaluation}
 \label{chap:eval}
 
-\textit{This chapter presents the test environment and methodology, a preliminary comparison of methods in a small room, the quality of the collected data, the results in two examination rooms and an analysis of the parameters of the Bayes fingerprint.}
+\textit{This chapter presents the datasets, the evaluation protocol and metrics, the quality of the collected data, the results of the Bayes fingerprint and of the comparison methods, and an analysis of why the accuracy drops between days.}
 
 
 \section{Dataset}
 \label{sec:eval-env}
 
-Two kinds of environment were used (\cref{tab:datasets}). The first room ($4.3 \times 4.2$\,m) was divided into 0.3\,m cells to compare all methods finely and to test the real-time system. The examination rooms 401 and 302 of building C4 (\cref{fig:rooms}), with 25 desks each, test whether a method can point at the correct desk in the target application; desk coordinates were measured from node ESP01 (\cref{fig:layouts}). In all experiments the phone (Oppo A58) acted as a hotspot and was left 30\,s at each position. In the examination rooms the dashboard grid ($9 \times 9$\,m, 0.6\,m cells) was used only to label the runs \texttt{Z1}--\texttt{Z25} by desk; the true positions are the measured desk centres.
+The experiments were carried out in two examination rooms of building C4, 401 and 302, each with 25 two-seat desks (\cref{fig:rooms}). The rooms were described with the room model of \cref{sec:design-room}, a $9 \times 9$\,m grid with the desk layouts of \cref{fig:layouts}. In all runs the target was an Oppo A58 smartphone acting as a 2.4\,GHz Wi-Fi hotspot, placed at the centre of the desk for 30\,s, while the four nodes were mounted at a height of 1.55\,m. The rooms were empty, and the desks were measured one after another from Z1 to Z25.
+
+\Cref{tab:datasets} summarizes the three datasets. A desk was measured again only when its first run was interrupted, so most desks have one run per session. Six runs were Partial because the gateway or a node was interrupted, and run \texttt{Z18\_run01} of room 401 on 28 November was excluded because a node was disconnected during the run. Every dataset then contains 27 runs, which give 81 windows of 10\,s (three per run) and cover all 25 desks.
 
 \begin{table}[H]
   \centering
-  \caption{Datasets collected.}
+  \caption{Datasets collected in the examination rooms.}
   \label{tab:datasets}
   \small
-  \begin{tabular}{p{0.2\textwidth} p{0.16\textwidth} p{0.12\textwidth} p{0.38\textwidth}}
+  \begin{tabular}{l l r r r r r}
     \toprule
-    Dataset (date) & Size & Positions & Use \\
+    Name & Room, date & Runs & Completed & Used & Frames used & Windows \\
     \midrule
-    First room (7 Nov) & $4.3 \times 4.2$\,m & 182 cells & Earlier prototype: all methods, replay; 6\,975 one-second vectors \\
-    Room 401 (18 Nov) & $\approx 8.7 \times 8.8$\,m & 25 desks & Bayes, re-measured desks; 31 runs, raw frames \\
-    Room 401 (28 Nov) & $8.65 \times 8.8$\,m & 25 desks & All methods, worked example; 30 runs, raw frames \\
-    Room 302 (28 Nov) & $8.72 \times 8.62$\,m & 25 desks & All methods, worked example; 27 runs, raw frames \\
+    \texttt{401\_1} & 401-C4, 18 Nov & 31 & 27 & 27 & 55\,667 & 81 \\
+    \texttt{401\_2} & 401-C4, 28 Nov & 30 & 28 & 27 & 43\,686 & 81 \\
+    \texttt{302} & 302-C4, 28 Nov & 27 & 27 & 27 & 44\,396 & 81 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.48\textwidth]{graphics/sys-design/photo_401.jpg}\hfill
-  \includegraphics[width=0.48\textwidth]{graphics/sys-design/photo_302.jpg}
-  \caption{Room 401--C4 (left, $8.65 \times 8.8$\,m) and room 302--C4 (right, $8.72 \times 8.62$\,m).}
-  \label{fig:rooms}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.48\textwidth]{graphics/sys-design/layout_401.png}\hfill
-  \includegraphics[width=0.48\textwidth]{graphics/sys-design/layout_302.png}
-  \caption{Measured desk coordinates (cm from node 1) in rooms 401 (left) and 302 (right).}
-  \label{fig:layouts}
-\end{figure}
-
 \section{Evaluation Metrics}
+\label{sec:eval-metrics}
 
-The metrics are the error distance between the estimate and the true position~\cite{bahl2000radar}, its mean, median and 90th percentile, and a hit rate: the exact-cell rate in the first room and the correct-desk rate in the examination rooms (the share of windows whose nearest desk to $(\hat{x},\hat{y})$ is the true desk). Two test protocols are distinguished. Seen positions: the position is in the map or training set, and the test uses other seconds of it. Unseen positions: the position is left out of the training set (held-out zones), which measures interpolation. Runs interrupted during collection (marked Partial) and one run with a disconnected node were excluded before any result was computed.
+Every method returns a probability for each of the 25 desks, from which the following metrics are computed:
+
+\begin{itemize}
+  \item \textbf{Top-1:} The share of test windows in which the most probable desk is the true desk.
+  \item \textbf{Top-3:} The share of test windows in which the true desk is among the three most probable desks. This is the list shown to the invigilator (FR-06).
+  \item \textbf{Error distance:} The distance between the expected position of \cref{eq:position} and the centre of the true desk~\cite{bahl2000radar}, reported as mean, median and 90th percentile (P90).
+  \item \textbf{Log-loss:} The mean of $-\ln P(c^{*} \mid \mathbf{r})$, where $c^{*}$ is the true desk. It is low when the method gives a high probability to the true desk, and it grows quickly when the method is confident and wrong. It is used to judge whether the percentages can be trusted.
+\end{itemize}
+
+Every result is compared with a random guess, which gives top-1 $= 1/25 = 4$\,\% and top-3 $= 3/25 = 12$\,\%; a random desk is on average 3.9--4.0\,m from the true desk in these rooms.
 
 \subsection{Evaluation Protocol}
 \label{sec:eval-protocol}
 
-The results of a fingerprint method depend strongly on how the data are split between the map and the test. If the map and the test come from the same 30\,s run, the two parts are only a few seconds apart and share the same conditions, so the result is optimistic. For this reason, the final evaluation follows the protocol below:
+The result of a fingerprint method depends strongly on how the data are split between the map and the test. If both come from the same 30\,s run, they are only seconds apart and share the same conditions, so the result is optimistic. Three splits are therefore used, and every table states which one it reports (\cref{tab:splits}). The data are never split at random.
 
-\begin{itemize}
-  \item \textbf{Windows:} The one-second RSSI vectors are grouped into windows of 10\,s that do not overlap, so that no second is used in two test windows.
-  \item \textbf{Map and test from different sessions:} The fingerprint map (or the training set of the MLP classifier) and the test windows always come from different sessions, for example from two different days in the same room (leave-one-session-out). The data are never split at random.
-  \item \textbf{Metrics:} For each method, the correct-desk rate, the rate of the correct or a neighbouring desk (one of the eight surrounding desks), the rate at which the true desk is among the top three desks, and the mean, median and 90th percentile of the error distance are reported.
-  \item \textbf{Baselines:} Every result is compared with two simple baselines: a random guess among the desks and a constant guess of the desk in the middle of the room.
-\end{itemize}
+\begin{table}[H]
+  \centering
+  \caption{Splits between training (fingerprint map) and test data.}
+  \label{tab:splits}
+  \small
+  \begin{tabular}{p{0.17\textwidth} p{0.34\textwidth} p{0.24\textwidth} p{0.14\textwidth}}
+    \toprule
+    Split & Training data & Test data & Test windows \\
+    \midrule
+    Same run & First two windows (20\,s) of the first kept run of each desk & Third window (last 10\,s) of the same run & 25 per dataset \\
+    Cross day & All windows of 401 on one day & All windows of 401 on the other day & 81 \\
+    Leave one out & All windows of two datasets (fingerprints of the same desk label averaged) & All windows of the third dataset & 81 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-The results in \cref{sec:eval-results} below were obtained with the map and the test taken from the same run and should therefore be read as an upper bound of the accuracy. \pending{Add the results with the map and test from different sessions (protocol above) for the Bayes fingerprint and the MLP classifier, including top-three and baselines, after the code is updated.}
+The same-run split is an upper bound and is not the accuracy of the system. The cross-day split is the main result, because in practice the map is measured before the examination and used later. The leave-one-out split tests whether data from another room or day can help; since the desks of the three datasets are not at exactly the same positions, it is a stricter test.
 
 \section{Experimental Results}
 \label{sec:eval-results}
 
-\subsection{Preliminary Study in a Small Room}
-
-Before the examination rooms, an earlier version of the system (with a one-second aggregated dataset, an AI process and a replay tool, later removed from the repository) was used in a $4.3 \times 4.2$\,m room to test the Bayes fingerprint on a fine grid before the examination rooms.
-
-\subsubsection{Dataset}
-
-The dataset contains 6\,975 vectors from 182 of the 210 cells of the grid. Each node heard the phone in about 98\,\% of the seconds. \Cref{fig:heatmaps} shows the median RSSI per cell. The strongest values are near each node, as expected, but the maps are patchy: cells 1\,m apart can differ by 10\,dB, and some cells far from a node are as strong as cells next to it. This spatial structure is what fingerprint methods exploit.
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=\textwidth]{graphics/eval/firstroom_heatmaps.pdf}
-  \caption{Median RSSI per 0.3\,m cell at each node in the first room; the red triangle is the node shown, white cells were not measured.}
-  \label{fig:heatmaps}
-\end{figure}
-
-\subsubsection{Bayes Fingerprint and MLP Classifier}
-
-On 10\,s windows of cells that are in the map (414 test windows), the Bayes fingerprint has a mean error of 0.27\,m (median 0.08\,m, 90th percentile 0.72\,m), finds the exact 0.3\,m cell in 61\,\% of the windows and is within 1\,m in 94\,\% of them, because it compares the window with the stored fingerprint of each cell. \pending{Quan: MLP classifier results on the same windows of the first room.}
-
 \subsection{Data Collection Quality}
 
-\Cref{fig:frames} shows how many frames of the phone each node received per second in the Completed runs of the three examination-room sessions. The median is 11--22 frames per second per node, and the lowest run still has 4--9 frames per second, enough for a median per second. Of the 88 runs, 82 were Completed; the 6 Partial runs were caused by interruptions during measurement and were excluded. In room 401 on 28 November ESP01 received clearly more frames than the other nodes, and in room 302 ESP04 did, while ESP04 also had the single weakest run (4 frames per second); the frame rate therefore depends on the position of each node relative to the phone and not on one faulty node alone. \pending{Dat: compare with the serial traces of ESP04 and conclude firmware or hardware.}
+\Cref{fig:frames} shows how many frames of the phone each node received per second, as the median over the runs used in each dataset. The median over the runs is 11.5--21.6 frames per second per node, and even the weakest run still has 4.0--9.3 frames per second, enough for a median per second. In room 401 ESP01 received clearly more frames than the other nodes on both days, while in room 302 another node did, so the frame rate depends on the position of each node relative to the phone.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{graphics/eval/frames_per_node.pdf}
-  \caption{Frames received per second by each node in the Completed runs of each session (box: quartiles, whiskers: range up to 1.5 IQR).}
+  \includegraphics[width=0.85\textwidth]{graphics/eval/frames_per_node.pdf}
+  \caption{Frames received per second by each node.}
   \label{fig:frames}
 \end{figure}
 
-\subsection{Results in the Examination Rooms}
+\subsection{Fingerprints of the Desks}
 
-\subsubsection{Worked Example}
-
-\Cref{tab:example} follows one test window of desk Z1 in room 401 through the formula. The input differs from the fingerprint of Z1 by less than 1\,dB at every node, so $D^2 = 0.72$, while every other desk has $D^2 \geq 64$ (\cref{fig:d2}). Z1 therefore takes practically all the weight and the estimate is the centre of Z1.
+\Cref{tab:fingerprints} lists the fingerprints of room 401 on both days, that is, the mean of the 10\,s windows of each desk, together with their RMS change between the days. Two observations explain the later results. First, the strongest node is often not the nearest one: only 19 of the 25 desks on 18 November, 16 on 28 November and 17 in room 302 have their highest RSSI at the nearest node, and a log-distance fit through all 300 fingerprint values explains only 23\,\% of their variance (\cref{fig:pathloss}). Second, the fingerprint of the same desk changes between the two days, by 9.8\,dB (RMS over the four nodes) at desk Z1 and by more than 5\,dB at 15 of the 25 desks.
 
 \begin{table}[H]
   \centering
-  \caption{Step-by-step calculation for desk Z1, room 401, window 09:49:15--09:49:24 ($\sigma = 1.5$\,dB).}
+  \caption{Fingerprints of room 401 on 18 and 28 November.}
+  \label{tab:fingerprints}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \input{graphics/eval/fingerprint_table.tex}
+\end{table}
+
+\subsection{Worked Example}
+
+\Cref{tab:example} follows one cross-day test through the formula: the first window of Z12 on 28 November is compared with the map of 18 November, with $\sigma = 8$\,dB, so that $2\sigma^2 = 128$\,dB$^2$. Z12 has the smallest $D^2$, mainly because ESP01 and ESP02 match within 0.4\,dB, so it becomes the most probable desk. With $\sigma = 8$\,dB, however, its probability is only 19.2\,\%, because the next desks are not much further away in signal space (\cref{fig:posterior}). The expected position is $(4.17, 4.52)$\,m, 1.09\,m from the centre of Z12 at $(4.8, 5.4)$\,m.
+
+\begin{table}[H]
+  \centering
+  \caption{Step-by-step calculation for one window of desk Z12.}
   \label{tab:example}
+  \small
   \begin{tabular}{lrrrrr}
     \toprule
-    Row (dBm) & ESP01 & ESP02 & ESP03 & ESP04 & Sum \\
+    Row (dBm or dB) & ESP01 & ESP02 & ESP03 & ESP04 & Sum \\
     \midrule
-    Input $\mathbf{r}$ (10\,s mean) & $-64.90$ & $-58.40$ & $-69.40$ & $-60.90$ & \\
-    Fingerprint $\mathbf{F}_{Z1}$ & $-64.85$ & $-59.13$ & $-69.64$ & $-60.55$ & \\
-    $r_i - F_{Z1,i}$ & $-0.05$ & $+0.73$ & $+0.24$ & $-0.35$ & \\
-    $(r_i - F_{Z1,i})^2$ & 0.003 & 0.533 & 0.058 & 0.123 & $D^2 = 0.72$ \\
+    Input $\mathbf{r}$ (10\,s mean) & $-55.10$ & $-57.15$ & $-51.70$ & $-56.70$ & \\
+    Fingerprint $\mathbf{F}_{Z12}$ & $-54.85$ & $-57.50$ & $-47.32$ & $-60.62$ & \\
+    $r_i - F_{Z12,i}$ & $-0.25$ & $+0.35$ & $-4.38$ & $+3.92$ & \\
+    $(r_i - F_{Z12,i})^2$ & 0.06 & 0.12 & 19.21 & 15.34 & $D^2 = 34.74$ \\
     \midrule
-    \multicolumn{6}{l}{$\exp(-0.72/4.5) = 0.852$; next desk Z2: $\exp(-64.3/4.5) = 6\times10^{-7}$; $w_{Z1} \approx 1.000$} \\
-    \multicolumn{6}{l}{Estimate $(0.85, 2.40)$\,m; true Z1 $(0.85, 2.40)$\,m; error 0\,m, correct desk} \\
+    \multicolumn{6}{l}{Z12: $\exp(-34.74/128) = 0.762$; Z19: $D^2 = 85.64$, $0.512$; Z10: $D^2 = 94.53$, $0.478$} \\
+    \multicolumn{6}{l}{Sum over the 25 desks: 3.970; $P(\text{Z12}) = 19.2$\,\%, $P(\text{Z19}) = 12.9$\,\%, $P(\text{Z10}) = 12.0$\,\%} \\
+    \multicolumn{6}{l}{Top three: Z12, Z19, Z10; the true desk is first} \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{graphics/eval/d2_ranking_401_z1.pdf}
-  \caption{$D^2$ between the input of \cref{tab:example} and the 25 fingerprints (log scale).}
-  \label{fig:d2}
+  \includegraphics[width=0.8\textwidth]{graphics/theory/posterior_example.pdf}
+  \caption{Probabilities of the ten most probable desks in the example.}
+  \label{fig:posterior}
 \end{figure}
 
-The same calculation for desk Z1 of room 302 gives $D^2 = 14.87$ for Z1 against 75.2 for the next desk, and again an error of 0\,m. The two rooms give different coordinates because the desks and their fingerprints are different; each estimate is compared with its own true position.
+\subsection{Bayes Fingerprint on All Splits}
 
-\subsubsection{Results in Several Rooms and Sessions}
+\Cref{tab:bayesresults} gives the results of the Bayes fingerprint with $\sigma = 8$\,dB. On the same run it finds the correct desk in 92--100\,\% of the test windows and always has it in the top three. Between the two days in room 401 the top-1 rate falls to 27--28\,\% and the top-3 rate to 47--48\,\%, about seven and four times the random guess. Training on two datasets and testing on the third gives top-1 rates of 18.5--33.3\,\% and top-3 rates of 40.7--46.9\,\%, so adding a second day or the other room does not improve the cross-day result.
 
 \begin{table}[H]
   \centering
-  \caption{Bayes fingerprint ($\sigma = 1.5$\,dB, 10\,s window) on five datasets: mean error / correct desk.}
-  \label{tab:multiroom}
+  \caption{Bayes fingerprint ($\sigma = 8$\,dB) on every split.}
+  \label{tab:bayesresults}
   \small
-  \begin{tabular}{p{0.2\textwidth} p{0.12\textwidth} r r r}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{l l r r r r r r}
     \toprule
-    Room (date) & Points & Same run & Re-measured at once & 24--35 min later \\
+    Split & Train $\rightarrow$ test & $n$ & Top-1 & Top-3 & Mean & Median & P90 \\
     \midrule
-    First room (7 Nov) & 182 cells & 0.25\,m / 61\,\%$^{*}$ & 0.17--0.39\,m & -- \\
-    Room 401 (18 Nov) & 25 desks & 0.13\,m / 95\,\% & 0.19\,m / 85\,\% & 1.86\,m / 45\,\% \\
-    Room 401 (28 Nov) & 25 desks & 0.35\,m / 93\,\% & 0.04\,m / 100\,\% & 0.00\,m / 100\,\% \\
-    Room 302 (28 Nov) & 25 desks & 0.05\,m / 98\,\% & 0.00\,m / 100\,\% & 1.20\,m / 0\,\% \\
+    Same run (upper bound) & 302 & 25 & 100\,\% & 100\,\% & 1.75\,m & 1.73\,m & 2.83\,m \\
+    Same run (upper bound) & 401, 18 Nov & 25 & 100\,\% & 100\,\% & 1.87\,m & 1.77\,m & 2.98\,m \\
+    Same run (upper bound) & 401, 28 Nov & 25 & 92\,\% & 100\,\% & 2.06\,m & 2.08\,m & 2.97\,m \\
+    \midrule
+    Cross day & 401: 18 $\rightarrow$ 28 Nov & 81 & 28.4\,\% & 48.1\,\% & 2.34\,m & 1.96\,m & 3.95\,m \\
+    Cross day & 401: 28 $\rightarrow$ 18 Nov & 81 & 27.2\,\% & 46.9\,\% & 2.55\,m & 2.67\,m & 3.97\,m \\
+    \midrule
+    Leave one out & 401 (both) $\rightarrow$ 302 & 81 & 19.8\,\% & 40.7\,\% & 2.35\,m & 2.43\,m & 3.70\,m \\
+    Leave one out & 302 + 401 (28) $\rightarrow$ 401 (18) & 81 & 33.3\,\% & 44.4\,\% & 2.39\,m & 2.47\,m & 3.62\,m \\
+    Leave one out & 302 + 401 (18) $\rightarrow$ 401 (28) & 81 & 18.5\,\% & 46.9\,\% & 2.44\,m & 2.15\,m & 4.31\,m \\
+    \midrule
+    Random guess & & & 4\,\% & 12\,\% & \multicolumn{3}{c}{about 3.9--4.0\,m} \\
     \bottomrule
-    \multicolumn{5}{l}{\footnotesize $^{*}$ exact 0.3\,m cell. The last column contains one desk per session.}
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
-\subsubsection{Comparison with the MLP Classifier}
+The error distances need care. Even when the correct desk is found in every window (same run), the mean error is 1.75--2.06\,m, because with $\sigma = 8$\,dB part of the probability stays on other desks and pulls the expected position towards the centre of the room. The error in metres is therefore a weak measure for this system, and the top-1 and top-3 rates are the main results.
 
-\Cref{tab:compare} compares the two methods on exactly the same windows and map (same-run test, 28 November). With Bayes, 23 of 25 desks in room 401 and 23 of the 24 testable desks in room 302 (desk Z22 had no complete test window) are found in every window.
+\Cref{fig:rank} shows where the true desk ends up in the ranked list of the Bayes fingerprint in the cross-day tests (81 windows in each direction). In about 28\,\% of the windows it is first, in a further 19--20\,\% it is second or third, and in 19--28\,\% of the windows it is ranked 11th or lower, that is, the method points to a different part of the room.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{graphics/eval/rank_true_desk.pdf}
+  \caption{Rank of the true desk in the list of the Bayes fingerprint.}
+  \label{fig:rank}
+\end{figure}
+
+\subsection{Comparison with Other Methods}
+
+\Cref{tab:compare,fig:compare} compare the Bayes fingerprint with the MLP classifier, the $k$NN classifier and the average of the Bayes and MLP probabilities on the same windows. They cover the cross-day and leave-one-out splits; in \cref{fig:compare} the dotted line marks the random guess. No method is better on every split. The MLP or the $k$NN reach a higher top-1 or top-3 rate on some splits, but they are lower on others, and on the cross-day split in the direction 28 $\rightarrow$ 18 November the Bayes fingerprint is the best on both rates. The largest difference is in the log-loss: 2.5--2.9 for the Bayes fingerprint against 7.0--8.3 for the MLP and 15.0--18.7 for the $k$NN, which means that the other methods often give a very high probability to a wrong desk. Since the dashboard shows percentages to the invigilator, the Bayes fingerprint was kept as the only method in the gateway.
 
 \begin{table}[H]
   \centering
-  \caption{Bayes fingerprint and MLP classifier on the same windows, same-run test, 28 November (mean error / correct desk).}
+  \caption{Top-1 / top-3 (\%) and log-loss of the four methods on the cross-day and leave-one-out splits.}
   \label{tab:compare}
   \small
-  \begin{tabular}{lcc}
+  \begin{tabular}{l c c c c}
     \toprule
-    Method & Room 401 & Room 302 \\
+    Train $\rightarrow$ test & Bayes ($\sigma = 8$\,dB) & MLP & $k$NN ($k = 5$) & Bayes + MLP \\
     \midrule
-    Bayes fingerprint (main) & 0.35\,m / 93\,\% & 0.05\,m / 98\,\% \\
-    MLP classifier (secondary) & \pending{--} & \pending{--} \\
+    401: 18 $\rightarrow$ 28 Nov & 28.4 / 48.1 & 27.2 / 42.0 & 28.4 / 49.4 & 28.4 / 44.4 \\
+    401: 28 $\rightarrow$ 18 Nov & 27.2 / 46.9 & 21.0 / 35.8 & 23.5 / 45.7 & 21.0 / 42.0 \\
+    401 (both) $\rightarrow$ 302 & 19.8 / 40.7 & 14.8 / 42.0 & 22.2 / 45.7 & 16.0 / 42.0 \\
+    302 + 401 (28) $\rightarrow$ 401 (18) & 33.3 / 44.4 & 30.9 / 50.6 & 30.9 / 44.4 & 33.3 / 50.6 \\
+    302 + 401 (18) $\rightarrow$ 401 (28) & 18.5 / 46.9 & 16.0 / 33.3 & 21.0 / 34.6 & 16.0 / 42.0 \\
+    \midrule
+    Log-loss, range over these splits & 2.52--2.86 & 7.04--8.28 & 15.01--18.65 & 2.53--3.13 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{Analysis of the Bayes Fingerprint}
-\label{sec:eval-why}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{graphics/eval/compare_methods.pdf}
+  \caption{Top-1 and top-3 rates of the four methods.}
+  \label{fig:compare}
+\end{figure}
 
-\subsubsection{Why the Parameters Are Justified}
-
-\paragraph{$\sigma$.} \Cref{fig:devhist} compares the deviation of test windows from the fingerprint of their own desk (RMS 1.33\,dB) with the difference between the fingerprints of neighbouring desks (RMS 8.1\,dB). $\sigma = 1.5$\,dB matches the first and is far below the second. The sweep of \cref{fig:sigma} confirms that any $\sigma$ between 0.5 and 1.5\,dB gives the same accuracy within about 1\,\% (one or two windows out of 160), and that accuracy drops from 2\,dB upward. Since $\sigma$ was fixed before these rooms were measured and is not tuned per room, the results are not fitted to the test data.
+On the same run, the MLP reaches 92--96\,\% top-1 and the $k$NN 92--100\,\%, both with 100\,\% top-3, which is similar to the Bayes fingerprint. In the error distance the comparison methods are better (\cref{fig:errorbands}, which counts the cross-day windows of both directions whose expected position is within a given distance of the true desk): they put almost all probability on one desk, so their expected position is a desk centre, while the Bayes estimate is pulled towards the centre of the room. Within 3\,m, all three methods place 69--76\,\% of the cross-day windows.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.8\textwidth]{graphics/eval/deviation_hist.pdf}
-  \caption{Same-desk deviation versus neighbouring-desk difference, both rooms.}
-  \label{fig:devhist}
+  \includegraphics[width=0.85\textwidth]{graphics/eval/error_bands.pdf}
+  \caption{Share of the cross-day windows within 1, 2, 3 and 4\,m of the true desk.}
+  \label{fig:errorbands}
 \end{figure}
+
+\subsection{Estimates Every Second and Smoothing}
+\label{sec:eval-smoothing}
+
+The gateway localizes every second instead of every 10\,s. To check that this does not reduce the accuracy, the cross-day test was repeated on the one-second median vectors (810 seconds in each direction), as the gateway receives them. Smoothing the probabilities over time with $P_t \leftarrow \alpha P_t + (1 - \alpha) P_{t-1}$ was also tested. \Cref{tab:smoothing} shows that the one-second estimates are about as accurate as the 10\,s windows (28.9 / 48.8\,\% and 26.0 / 46.3\,\% against 28.4 / 48.1\,\% and 27.2 / 46.9\,\%), and that smoothing changes the rates by less than 2 points, sometimes up and sometimes down. Smoothing was therefore not added to the gateway.
+
+\begin{table}[H]
+  \centering
+  \caption{Top-1 / top-3 (\%) of the Bayes fingerprint on one-second vectors.}
+  \label{tab:smoothing}
+  \small
+  \begin{tabular}{l c c c c c}
+    \toprule
+    Train $\rightarrow$ test & $\alpha = 1$ (none) & $\alpha = 0.5$ & $\alpha = 0.3$ & $\alpha = 0.2$ & $\alpha = 0.1$ \\
+    \midrule
+    401: 18 $\rightarrow$ 28 Nov & 28.9 / 48.8 & 29.0 / 48.1 & 28.6 / 48.0 & 28.4 / 47.9 & 29.6 / 48.0 \\
+    401: 28 $\rightarrow$ 18 Nov & 26.0 / 46.3 & 26.4 / 47.3 & 27.2 / 47.3 & 27.7 / 46.8 & 27.4 / 44.8 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Analysis of the Bayes Fingerprint}
+\label{sec:eval-why}
+
+\subsection{Choice of \texorpdfstring{$\sigma$}{sigma}}
+
+\Cref{fig:sigma} shows the cross-day results for $\sigma$ between 0.5 and 10\,dB, as the mean of both directions; the orange bar marks the chosen value. The top-1 and top-3 rates are the same for every $\sigma$ (27.8\,\% and 47.5\,\% on average over both directions), as expected from \cref{sec:design-sigma}. The log-loss, however, falls from 19.0 at 0.5\,dB to 2.72 at 8\,dB and stays at that level at 10\,dB: with a small $\sigma$ the method gives almost 100\,\% to the nearest fingerprint, which is wrong in more than 70\,\% of the windows. The mean error is lowest at 4\,dB (2.22\,m) and is 2.45\,m at 8\,dB. Since the purpose of the percentages is to tell the invigilator how sure the system is, $\sigma = 8$\,dB, the value with the lowest log-loss, was selected.
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{graphics/eval/sigma_sweep.pdf}
-  \caption{Effect of $\sigma$ on mean error and correct-desk rate; the dashed line is the chosen value.}
+  \caption{Log-loss and mean error of the Bayes fingerprint versus $\sigma$.}
   \label{fig:sigma}
 \end{figure}
 
-\paragraph{Median per second.} Each node receives 5--26 packets per second. In these datasets the median and the mean of a second differ by more than 1\,dB in only 2--3\,\% of the cases, and both give the same accuracy (401: 0.35\,m / 93\,\% with either; 302: 0.05\,m / 98\,\% with the median, 0.03\,m / 99\,\% with the mean). The median is kept as a safeguard for crowded rooms.
+\subsection{Why the Accuracy Drops Between Days}
 
-\paragraph{Noise filtering and other variants.} \Cref{tab:variants} shows that none of the tested changes improves the method clearly. Only relative RSSI (subtracting the mean of the four nodes) reduces the error of the drifted desk, at the cost of normal accuracy.
-
-\begin{table}[H]
-  \centering
-  \caption{Variants tested on both rooms (mean error in m / correct desk).}
-  \label{tab:variants}
-  \footnotesize
-  \begin{tabular}{p{0.25\textwidth} p{0.14\textwidth} p{0.12\textwidth} p{0.14\textwidth} p{0.12\textwidth}}
-    \toprule
-    Variant & 401 same run & 401 Z1, +35 min & 302 same run & 302 Z1, +24 min \\
-    \midrule
-    Baseline (median/s, 10\,s mean, $\sigma=1.5$) & 0.35 / 93\,\% & 0.00 / 100\,\% & 0.05 / 98\,\% & 1.20 / 0\,\% \\
-    Window 5\,s or 7\,s & 0.36--0.37 / 92--93\,\% & 0.00 / 100\,\% & 0.05 / 97--98\,\% & 1.20 / 0\,\% \\
-    Median of the 10\,s window & 0.38 / 92\,\% & 0.00 / 100\,\% & 0.03 / 100\,\% & 1.20 / 0\,\% \\
-    Hampel outlier filter & 0.34 / 94\,\% & 0.00 / 100\,\% & 0.05 / 97\,\% & 1.20 / 0\,\% \\
-    Relative RSSI, $\sigma = 1$--1.5 & 0.39--0.51 / 76--85\,\% & 0.00 / 100\,\% & 0.12--0.29 / 83--90\,\% & 0.67--0.73 / 32\,\% \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsubsection{Why the Bayes Fingerprint Is Preferred}
-
-A learning model has to generalize from the few windows recorded at each desk. The Bayes fingerprint compares directly with the fingerprint of each desk, so reflections and node differences are already contained in the map. \pending{Quan: explain the difference with the MLP classifier from its results.}
-
-\section{Discussion}
-
-\Cref{tab:summary} summarizes the two methods. The Bayes fingerprint is the most accurate whenever the position is in the map, which is the case for desks in an examination room; it meets the desk-level requirement (NFR-01) in both examination rooms with one fixed formula (NFR-02). \pending{Quan: discuss the MLP classifier.}
-
-\begin{table}[H]
-  \centering
-  \caption{Summary of the localization methods (mean error).}
-  \label{tab:summary}
-  \small
-  \begin{tabular}{p{0.22\textwidth} p{0.18\textwidth} p{0.2\textwidth} p{0.22\textwidth}}
-    \toprule
-    Method & Needs & First room, seen cells & Exam rooms 401 / 302 \\
-    \midrule
-    MLP classifier & Training set & \pending{--} & \pending{--} \\
-    Bayes fingerprint & Map of positions & 0.27\,m & 0.35 / 0.05\,m \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Three limits must be stated:
-
-\begin{itemize}
-  \item \textbf{Same-run tests are the best case.} The test half is recorded seconds after the map half. When a desk is measured again 24--35 minutes later, one of three cases is still exact, one moves to the neighbouring desk (302) and one moves 1.9\,m (401, 18 Nov).
-  \item \textbf{The signal drifts over time.} \Cref{fig:drift} shows desk Z1 of room 302: inside each 30\,s run the RSSI is steady, but between the two runs ESP01 and ESP03 drop by about 6\,dB, close to the difference between neighbouring desks. A blocked path or a different phone placement explains this; the formula itself is deterministic.
-  \item \textbf{Limited data.} One phone model was used, and only one desk per session was re-measured later. The desk numbering of the 28 November layouts was inferred from the RSSI (Z1 next to node 1, column-wise snake order); it does not affect the Bayes results, which use the same numbering for map and test, but must be confirmed.
-\end{itemize}
+\Cref{fig:rssichange} compares three sizes of RSSI difference. On the same day, the 10\,s windows of a desk stay within 1.1\,dB (RMS) of its fingerprint, which is why the same-run results are almost perfect. Between 18 and 28 November, the fingerprint of the same desk in room 401 changed by 6.5\,dB (RMS; mean absolute change 4.9\,dB, maximum 19.9\,dB). This is almost as large as the 7.6\,dB that separate the fingerprints of neighbouring desks on the same day. A fingerprint measured on one day therefore often looks more like a neighbouring desk, or a desk further away, on another day.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=\textwidth]{graphics/eval/drift_302_z1.pdf}
-  \caption{Median RSSI per second at desk Z1, room 302, at 12:24 and again at 12:48.}
+  \includegraphics[width=0.75\textwidth]{graphics/eval/rssi_change.pdf}
+  \caption{RMS difference of RSSI in three cases.}
+  \label{fig:rssichange}
+\end{figure}
+
+The change is already visible within one session. \Cref{fig:drift} compares two runs of desk Z1 in room 302, 24 minutes apart. Inside each run the RSSI is steady, but between the runs ESP03 dropped by 6.0\,dB, ESP01 by 4.1\,dB and ESP02 by 3.2\,dB. A different placement or orientation of the phone, people moving in the room or an opened door are possible causes; the data do not allow us to separate them.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{graphics/eval/drift_302_z1.pdf}
+  \caption{Mean RSSI of desk Z1 in room 302 at 12:24 and again at 12:48 on 28 November.}
   \label{fig:drift}
 \end{figure}
 
+\section{Discussion}
+
+The results show that the system localizes the phone much better than chance, but not yet at the level of a single desk. On another day, the true desk is the first of the list in about 28\,\% of the cases and in the top three in about 47\,\%. The requirement of a mean error below 1\,m (NFR-01) is not met: the cross-day mean error is 2.3--2.6\,m. The same formula and the same $\sigma$ were used in both rooms and on every split (NFR-02), but every room needs its own fingerprint map, and a map from another room or day did not help.
+
+For the invigilator, the top-three list is more useful than a single desk: it points to a part of the room that can be checked in person, and the percentages show how sure the system is. In the example of \cref{tab:example}, a probability of 19.2\,\% for the first desk honestly reflects that the neighbouring desks are almost as likely.
+
+Four limits of the evaluation must be stated:
+
+\begin{itemize}
+  \item \textbf{Small datasets:} There are only two days in room 401 and one day in room 302, with mostly one run per desk. The cross-day result is based on 81 windows in each direction.
+  \item \textbf{Order of measurement:} The desks were measured one after another from Z1 to Z25, so a drift of the signal over time cannot be separated from the effect of the position.
+  \item \textbf{Known target in an empty room:} One phone model acting as a hotspot with a known MAC address was used, and no candidates were present. A real phone of a candidate usually sends probe requests or data frames with a random MAC address, and people in the room change the RSSI.
+  \item \textbf{No detection rate:} Since the target is configured in advance, the rate of correct and false detections of unknown devices could not be measured in this phase.
+\end{itemize}
+
+Regarding real examination rooms, the system needs four nodes, one laptop and a fingerprint map of 25 runs of 30\,s per room, that is about 13 minutes of measurement plus the time to move the phone. The results suggest that this map should be measured on the day of the examination, because the fingerprints change between days by almost as much as between neighbouring desks.
+
 \section{Summary}
 
-This chapter showed that the Bayes fingerprint finds the correct desk in 93--98\,\% of the test windows in two examination rooms with one fixed formula, and that the main remaining issue is the drift of the signal between sessions. \Cref{chap:concl} summarizes the work and the next steps.
+This chapter evaluated the Bayes fingerprint on three datasets with 81 windows each. On the same run it finds the correct desk in 92--100\,\% of the windows, but this is an upper bound. On another day in the same room it finds the correct desk in 27--28\,\% and has it in the top three in 47--48\,\% of the windows, against 4\,\% and 12\,\% for a random guess. The MLP, the $k$NN and the combination of Bayes and MLP were not clearly better and gave much less reliable probabilities, and smoothing over time did not help. The main cause of the drop is that the fingerprints change between days by about as much as they differ between neighbouring desks. \Cref{chap:concl} summarizes the work and the next steps.

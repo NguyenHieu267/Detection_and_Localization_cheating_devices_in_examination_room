@@ -1,0 +1,15 @@
+\begin{tikzpicture}[node distance=5mm, every node/.append style={text width=27mm}]
+  \node[blk] (o1) {Place the device at each reference location $c$};
+  \node[blk, right=of o1] (o2) {Record the RSSI at the $M$ nodes};
+  \node[blkg, right=of o2, text width=33mm] (o3) {\textbf{Fingerprint map}\\$\mathbf{F}_c = (F_{c,1}, \dots, F_{c,M})$};
+  \node[blk, below=16mm of o1] (n1) {Unknown device transmits};
+  \node[blk, right=of n1] (n2) {Measure $\mathbf{r} = (r_1, \dots, r_M)$};
+  \node[blk, right=of n2, text width=33mm] (n3) {Compare $\mathbf{r}$ with every $\mathbf{F}_c$};
+  \node[blko, right=of n3, text width=26mm] (n4) {\textbf{Estimated location} or ranked list};
+  \foreach \u/\v in {o1/o2,o2/o3,n1/n2,n2/n3,n3/n4} \draw[arr] (\u) -- (\v);
+  \draw[arr] (o3) -- (n3);
+  \begin{scope}[on background layer]
+    \node[grp, fit=(o1)(o3), label={[grplbl]above:Off-line phase}] {};
+    \node[grp, fit=(n1)(n4), label={[grplbl]below:On-line phase}] {};
+  \end{scope}
+\end{tikzpicture}

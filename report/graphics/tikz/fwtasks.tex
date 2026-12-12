@@ -1,0 +1,12 @@
+\begin{tikzpicture}[node distance=5mm, every node/.append style={text width=23mm}]
+  \node[blkn] (rx) {\textbf{Wi-Fi driver}\\\small promiscuous mode};
+  \node[blk, right=of rx] (cb) {\textbf{Callback}\\\small target MAC? window open?};
+  \node[blko, right=of cb] (q) {\textbf{FreeRTOS queue}\\\small 512 samples};
+  \node[blk, right=of q] (pub) {\textbf{Publisher task}\\\small group by epoch, chunks};
+  \node[blkg, right=of pub, text width=33mm] (mq) {\textbf{MQTT publish}\\\footnotesize\texttt{rf/v1/nodes/<id>/}\\\footnotesize\texttt{observation}};
+  \foreach \u/\v in {rx/cb,cb/q,q/pub,pub/mq} \draw[arr] (\u) -- (\v);
+  \node[blkr, below=9mm of q, font=\small] (drop) {Drop counters\\\small\mdseries queue, batch, publish};
+  \draw[arrr, dashed] (q) -- (drop); \draw[arrr, dashed] (pub) |- (drop);
+  \node[blkn, below=9mm of cb] (ntp) {\textbf{SNTP clock}\\\small Unix ms};
+  \draw[arrd] (ntp) -- (cb);
+\end{tikzpicture}

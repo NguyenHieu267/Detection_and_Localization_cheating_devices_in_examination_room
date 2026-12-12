@@ -1,0 +1,11 @@
+\begin{tikzpicture}[x=0.068mm, y=1mm, font=\small]
+  \foreach \e in {0,1000} {
+    \filldraw[fill=lblue, draw=dblue, line width=0.7pt] (\e,0) rectangle +(700,8);
+    \filldraw[fill=lorange, draw=dorange, line width=0.7pt] (\e+700,0) rectangle +(300,8);
+    \node at (\e+350,4) {sniff 700\,ms};
+    \node at (\e+850,4) {publish};
+  }
+  \draw[arr] (0,-3) -- (2100,-3) node[right] {$t$};
+  \foreach \t/\l in {0/{$kT_e$},1000/{$(k{+}1)T_e$},2000/{$(k{+}2)T_e$}} {\draw[dblue, line width=0.8pt] (\t,-4.5) -- (\t,-1.5); \node[below] at (\t,-4.5) {\l};}
+  \node[above, font=\small\bfseries] at (500,8) {epoch $k$}; \node[above, font=\small\bfseries] at (1500,8) {epoch $k{+}1$};
+\end{tikzpicture}
