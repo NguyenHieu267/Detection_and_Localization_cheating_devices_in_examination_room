@@ -16,7 +16,7 @@
 \RequirePackage[center]{caption}
 
 \RequirePackage{fancyhdr,hyperref}
-\RequirePackage[numbers,square,sort]{natbib}
+% References: biblatex (numeric style, as the DACNGD1 template); loaded in main.tex
 
 % Change to [english,vietnamese] to use Vietnamese labels
 \RequirePackage[english]{babel}

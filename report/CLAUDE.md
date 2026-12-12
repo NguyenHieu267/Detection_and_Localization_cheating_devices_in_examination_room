@@ -27,13 +27,6 @@ Trong phần kết luận, liệt kê lại 5 yêu cầu và nói rõ yêu cầu
 
 ### Tài liệu cần tìm (sinh viên tìm và gửi lại)
 
-| Tài liệu | Dùng ở đâu | Tình trạng |
-|---|---|---|
-| P. Bahl, V. N. Padmanabhan, "RADAR: An In-Building RF-based User Location and Tracking System," IEEE INFOCOM 2000 | Ch.2, fingerprint, công thức D_c | Link hiện tại là IEEE Xplore (bị khóa); cần bản PDF mở |
-| T. Roos et al., "A Probabilistic Approach to WLAN User Location Estimation," Int. J. Wireless Inf. Networks, 2002 | Ch.2, Bayes | Chỉ có DOI Springer (bị khóa); cần bản PDF mở |
-| T. Yu et al., "A Guide of Fingerprint Based Radio Emitter Localization using Multiple Sensors," IEICE Trans. Commun., 2018, arXiv:1804.02124 | Ch.2 Related work (ứng dụng chống gian lận phòng thi) | Đã thêm (`yu2018guide`), kiểm tra trên arXiv |
-| A. Redondi, M. Cesana, 2017 (4 sniffer ở góc phòng) | Ch.2 Related work | Đã thêm (`redondi2018passive`): "Building up knowledge through passive WiFi probes", Computer Communications 117, 2018; là bài tổng quan về sniffer thụ động, không phải bố trí 4 node ở góc |
-| Nguồn cho 5 giải pháp chống gian lận (camera AI, nhận diện khuôn mặt, máy dò, giám sát màn hình, giám sát âm thanh) | Ch.1 Motivation | Đã thêm 5 nguồn sinh viên gửi (haider2025pose, tavakolian2018face, liu2016headphone, hackerrank_tab, ege2023talent) |
 
 ---
 
@@ -161,7 +154,7 @@ ví dụ hãy dùng
 
 ## 4. Kỹ thuật LaTeX
 
-- Build bằng MiKTeX pdfLaTeX (không dùng XeLaTeX): pdfLaTeX → BibTeX → pdfLaTeX ×2.
+- Build bằng MiKTeX pdfLaTeX (không dùng XeLaTeX): pdfLaTeX → BibTeX → pdfLaTeX ×2. Tài liệu tham khảo dùng biblatex (style numeric, backend bibtex) cho giống template; mục có URL ghi `urldate`.
 - Không đổi font, lề, layout trong `hcmut-thesis.cls` nếu không được yêu cầu. Ngoại lệ đã được duyệt: cỡ chữ 13, giãn dòng 1.3–1.5, thụt đầu dòng 1 cm.
 - Chỗ thiếu số liệu, hình hoặc nguồn: `\pending{…}` (hiện chữ đỏ `[TODO: …]`), mô tả rõ cần gì.
 - Đơn vị: `9 \times 9\,m`, `2.4\,GHz`; số thập phân dùng dấu chấm.

@@ -19,7 +19,6 @@ from localization import BayesLocalizationEngine, room_payload
 from models import LocalizationResult, NodeReady, ObservationItem
 from mqtt_ingest import MqttGateway
 from collection import DatasetCollection
-from models import AIPosition
 from models import MeasurementRequest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(name)s | %(message)s")
@@ -274,23 +273,6 @@ async def epoch_quality(limit: int = 50):
 @app.get("/api/v1/room")
 async def get_room() -> dict[str, Any]:
     return runtime.room
-
-
-@app.post("/api/v1/ai/position")
-async def publish_ai_position(position: AIPosition):
-    if COLLECTION_MODE:
-        raise HTTPException(409, "AI display requires realtime mode")
-    if position.track_id != runtime.target_token:
-        raise HTTPException(409, "AI target does not match gateway target")
-    if abs(int(time.time() * 1000) - position.timestamp_ms) > 5000:
-        raise HTTPException(409, "AI position is stale")
-    if position.status == "OK":
-        if position.x_m is None or position.y_m is None or position.zone is None:
-            raise HTTPException(422, "AI position requires coordinates and zone")
-        if position.x_m > runtime.room["width_m"] or position.y_m > runtime.room["length_m"]:
-            raise HTTPException(422, "AI position is outside room")
-    await runtime.ws_manager.broadcast({"message_type": "AI_POSITION", **position.model_dump()})
-    return {"status": "ok"}
 
 
 @app.get("/api/v1/localization/latest")

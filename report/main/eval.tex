@@ -62,7 +62,7 @@ The result of a fingerprint method depends strongly on how the data are split be
     \midrule
     Same run & First two windows (20\,s) of the first kept run of each desk & Third window (last 10\,s) of the same run & 25 per dataset \\
     Cross day & All windows of 401 on one day & All windows of 401 on the other day & 81 \\
-    Leave one out & All windows of two datasets (fingerprints of the same desk label averaged) & All windows of the third dataset & 81 \\
+    Leave one out & All windows of two datasets (the fingerprint of a desk label is the mean of all its windows, so a desk with more runs has more weight) & All windows of the third dataset & 81 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -73,8 +73,9 @@ The same-run split is an upper bound and is not the accuracy of the system. The 
 \label{sec:eval-results}
 
 \subsection{Data Collection Quality}
+\label{sec:eval-frames}
 
-\Cref{fig:frames} shows how many frames of the phone each node received per second, as the median over the runs used in each dataset. The median over the runs is 11.5--21.6 frames per second per node, and even the weakest run still has 4.0--9.3 frames per second, enough for a median per second. In room 401 ESP01 received clearly more frames than the other nodes on both days, while in room 302 another node did, so the frame rate depends on the position of each node relative to the phone.
+\Cref{fig:frames} shows how many frames of the phone each node received per second, as the median over the runs used in each dataset. The median over the runs is 11.5--21.6 frames per second per node, and even the weakest run still has 4.0--9.3 frames per second, enough for a median per second. In room 401 ESP01 received clearly more frames than the other nodes on both days, while in room 302 another node did, so the frame rate depends on the position of each node relative to the phone. The frame rate of ESP04 also varied the most from run to run in all three datasets: the standard deviation of its rate over the runs is 32--47\,\% of its mean, against 13--36\,\% for the other nodes.
 
 \begin{figure}[H]
   \centering

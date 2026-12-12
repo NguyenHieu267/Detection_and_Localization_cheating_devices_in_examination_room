@@ -22,3 +22,5 @@
 
 # VS Code workspace state (keep checked-in .vscode settings)
 .vscode/*.log
+*-blx.bib
+*.run.xml

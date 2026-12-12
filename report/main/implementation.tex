@@ -17,8 +17,8 @@
     \toprule
     Item & Version / detail \\
     \midrule
-    Node hardware & 4 $\times$ NodeMCU-32S (ESP32-S, dual core, 2.4\,GHz PCB antenna) \\
-    Firmware & PlatformIO (\texttt{espressif32}, \texttt{FreeRTOS}, \texttt{Arduino}, board \texttt{NodeMCU-ESP32}), ArduinoJson 7.4, PubSubClient 2.8, mbedTLS SHA-256 \\
+    Node hardware & 4 $\times$ NodeMCU-ESP32 (ESP32-S, dual core, 2.4\,GHz PCB antenna) \\
+    Firmware & PlatformIO (\texttt{espressif32}, \texttt{FreeRTOS}, \texttt{Arduino}, board target \texttt{esp32dev}), ArduinoJson 7.4, PubSubClient 2.8, mbedTLS SHA-256 \\
     Network & Phone hotspot 2.4\,GHz (laptop + 4 nodes), Mosquitto broker on port 1883 \\
     Gateway & Python 3.14, FastAPI, Uvicorn, paho-mqtt 2, Pydantic 2, python-dotenv, NumPy; CSV storage \\
     Data processing & pandas, scikit-learn (MLP and $k$NN classifiers), Matplotlib \\
@@ -100,7 +100,7 @@ The publisher task waits on the queue with a 10\,ms timeout. Samples of the same
 \stag{wific}{[WIFI]} STA IP=172.20.10.10 channel=6; capture enabled\\
 \stag{rawc}{[RAW]} epoch=1 synced=0 samples=4 chunks=1 queue\_drops=0 batch\_drops=4 mqtt\_fails=2 heap=160496 latency\_ms=9
 \end{serialbox}
-\noindent Here \texttt{synced=0} shows that SNTP had not answered yet, and \texttt{batch\_drops} and \texttt{mqtt\_fails} are not zero because the samples could not be published without a broker. Every 3\,s without a broker the client tries to reconnect.
+\noindent In this example SNTP had not answered yet (\texttt{synced=0}), and the counters \texttt{batch\_drops} and \texttt{mqtt\_fails} are not zero because the samples could not be published without a broker. Every 3\,s without a broker the client tries to reconnect.
 
 \section{Gateway Implementation}
 
@@ -118,13 +118,13 @@ The publisher task waits on the queue with a 10\,ms timeout. Samples of the same
 
 The epoch reconstructor keeps a bucket per \texttt{(session, epoch)}, computes the statistics of each node and assigns the quality status of \cref{tab:epochstatus}. A device is passed on when at least \texttt{MIN\_NODES} nodes heard it in a usable epoch. \texttt{localization.py} contains the class \texttt{BayesLocalizationEngine}. When it is created, it reads \texttt{gateway/\allowbreak output/\allowbreak fingerprint\_<ROOM\_KEY>.json} and stops with a clear message if the file is missing. Its method \texttt{localize} takes the median RSSI of each node in the epoch, marks silent nodes as missing, returns nothing when fewer than \texttt{MIN\_NODES} nodes have data, and otherwise calls \texttt{probabilities} and \texttt{top3} of \texttt{bayes.py}. The result (top-1 desk, top three desks with percentages, expected position, number of nodes used and the RSSI vector) is written to \texttt{localization.csv} and broadcast over WebSocket.
 
-The engine was checked offline: with the fingerprint map of room 401 from 18 November, it was applied to the 81 windows of 28 November and gave the same top-1 and top-3 rates as \texttt{evaluate.py} (28.4\,\% and 48.1\,\%). With three nodes it still returned an estimate, and with two nodes it returned none, as designed. The gateway was also run in real-time mode with recorded frames replayed over MQTT (\cref{sec:impl-dash}); a live test with the four nodes and a phone has not been carried out yet.
+The engine was checked offline: with the fingerprint map of room 401 from 18 November, it was applied to the 81 windows of 28 November and gave the same top-1 and top-3 rates as \texttt{evaluate.py} (28.4\,\% and 48.1\,\%). With three nodes it still returned an estimate, and with two nodes it returned none, as designed. A live test with the four nodes and a phone has not been carried out yet.
 \subsection{Dashboard}
 \label{sec:impl-dash}
 
 The dashboard is one HTML page with plain JavaScript; the room is drawn as SVG from \texttt{GET /api/v1/room}. It contains the status of the four nodes (red when a node has been silent for 3.5\,s), the room map with the grid, the podium, the 25 desks and the nodes, and, in real-time mode, the desks coloured by probability, the top three desks with their percentages, the expected position, the number of nodes used and the epoch. In collection mode the desks can be clicked to select the next run, and the run history has an Exclude button for each finished run, which asks for confirmation before calling the gateway.
 
-\Cref{fig:dashcollect} shows the dashboard in collection mode, with the four nodes ready, the desk selection, the progress of the last run, the list of recent runs with their Exclude buttons and the original frames of the run. \Cref{fig:dashrt} shows the real-time mode. Since the nodes were not available when the screenshots were taken, the frames recorded at desk Z12 in room 401 on 28 November were replayed to the broker in the format of the four nodes, and the gateway used the fingerprint map of 18 November. The gateway processed the replayed messages as live messages: it placed Z12 first (18.7\,\%), followed by Z19 and Z10, and reported the expected position, the number of nodes used and the RSSI vector of the epoch.
+\Cref{fig:dashcollect} shows the dashboard in collection mode, with the four nodes ready, the desk selection, the progress of the last run, the list of recent runs with their Exclude buttons and the original frames of the run. \Cref{fig:dashrt} shows the real-time mode. Since the nodes were not available when the screenshots were taken, the frames recorded at desk Z12 in room 401 on 28 November were sent to the broker in the format of the four nodes, only to produce this screenshot, and the gateway used the fingerprint map of 18 November. The gateway placed Z12 first (20.7\,\%), followed by Z19 and Z10, and reported the expected position, the number of nodes used and the RSSI vector of the epoch.
 
 \begin{figure}[H]
   \centering
@@ -136,7 +136,7 @@ The dashboard is one HTML page with plain JavaScript; the room is drawn as SVG f
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.85\textwidth]{graphics/impl/dash_realtime.jpg}
-  \caption{Dashboard in real-time mode (replay of desk Z12, room 401, 28 November).}
+  \caption{Dashboard in real-time mode (recorded frames of desk Z12, room 401, 28 November).}
   \label{fig:dashrt}
 \end{figure}
 
@@ -168,7 +168,7 @@ The dashboard is one HTML page with plain JavaScript; the room is drawn as SVG f
 
 \section{System Integration and Testing}
 
-The system was run end to end in two examination rooms: four nodes, broker and gateway in collection mode recorded 31 runs in room 401 on 18 November, 30 runs in room 401 on 28 November and 27 runs in room 302 on 28 November, which are the datasets of \cref{chap:eval}. These datasets were processed by \texttt{prepare\_data.py} and evaluated by \texttt{evaluate.py}. The real-time mode with the Bayes engine was checked offline and with replayed frames, as described above; a live test with the nodes is listed as a limitation in \cref{chap:concl}.
+The system was run end to end in two examination rooms: four nodes, broker and gateway in collection mode recorded 31 runs in room 401 on 18 November, 30 runs in room 401 on 28 November and 27 runs in room 302 on 28 November, which are the datasets of \cref{chap:eval}. These datasets were processed by \texttt{prepare\_data.py} and evaluated by \texttt{evaluate.py}. The real-time mode with the Bayes engine was checked offline, as described above; a live test with the nodes is listed as a limitation in \cref{chap:concl}.
 
 \section{Summary}
 

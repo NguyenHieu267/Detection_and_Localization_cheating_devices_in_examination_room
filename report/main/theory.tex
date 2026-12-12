@@ -36,7 +36,7 @@ where $P_0$ is the power at the reference distance $d_0$, $n$ is the path-loss e
 
 \subsection{Passive Wi-Fi Sniffing}
 
-In promiscuous mode a Wi-Fi radio passes every frame it hears to the application, together with the transmitter MAC address and the RSSI. A phone sends tens of frames per second when it is active and still sends probe requests when idle, so each node receives several packets per second from the same device. The ESP32 supports promiscuous mode and has a 2.4\,GHz radio with a PCB antenna~\cite{espressif_esp32}; the board used in this project is shown in \cref{fig:board}.
+In promiscuous mode a Wi-Fi radio passes every frame it hears to the application, together with the transmitter MAC address and the RSSI. A phone that acts as a hotspot transmits frames continuously; in the recorded runs each node received 4--42 frames of the phone per second (\cref{sec:eval-frames}). A phone that is not a hotspot is expected to send probe requests also when it is idle. The ESP32 supports promiscuous mode and has a 2.4\,GHz radio with a PCB antenna~\cite{espressif_esp32}; the board used in this project is shown in \cref{fig:board}.
 
 Each frame starts with a MAC header (\cref{fig:macheader}). The first two bytes, Frame Control, give the frame type (management, control or data) and the direction flags. Address~2 is the transmitter address, that is, the radio that sent the frame and therefore produced the measured RSSI; this is the field the nodes compare with the target MAC address. The general frame format and the meaning of the address fields are described in~\cite{ergen2002ieee80211} (Appendix~A.1).
 
@@ -68,11 +68,11 @@ MQTT is a lightweight publish/subscribe protocol for constrained devices~\cite{o
     \toprule
     Technology & Role in the project \\
     \midrule
-    ESP32 (NodeMCU-32S) & Sniffer node: captures Wi-Fi frames of the target and timestamps them \\
+    ESP32 (NodeMCU-ESP32) & Sniffer node: captures Wi-Fi frames of the target and timestamps them \\
     PlatformIO & Firmware framework, tasks and queues, build and upload \\
     SNTP & Common clock for the four nodes, so that epochs are aligned \\
-    PubSubClient & MQTT client and JSON encoding on the node \\
-    ArduinoJson \\
+    PubSubClient & MQTT client on the node \\
+    ArduinoJson & JSON encoding of the messages on the node \\
     MQTT (Mosquitto) & Transport of node observations to the gateway \\
     Python, FastAPI & Gateway service, REST API and WebSocket push to the dashboard \\
     Pydantic & Strict validation of every MQTT message \\
@@ -94,7 +94,7 @@ Fingerprinting avoids the path-loss model. In an off-line phase the RSSI vector 
   D_c = \sqrt{\sum_{i=1}^{M} \left(r_i - F_{c,i}\right)^2 } ,
   \label{eq:nnss}
 \end{equation}
-and choosing the location that minimizes it (Section~4 of~\cite{bahl2000radar}). The same paper summarizes the samples received during a sliding time window by their mean, and shows that averaging the coordinates of several nearest neighbours can be closer to the true position than any single neighbour (Section~4.1.2 of~\cite{bahl2000radar}).
+and choosing the location that minimizes it (Section~4 of~\cite{bahl2000radar}). The same paper summarizes the samples received during a sliding time window by their mean, and shows that averaging the coordinates of several nearest neighbours can be closer to the true position than any single neighbour (Sections~4.1.2 and~4.1.7 of~\cite{bahl2000radar}).
 
 \Cref{fig:fpphases} summarizes the two phases.
 
@@ -108,12 +108,12 @@ and choosing the location that minimizes it (Section~4 of~\cite{bahl2000radar}).
 \subsection{Bayesian Location Estimation}
 \label{sec:theory-bayes}
 
-Roos et al.~\cite{roos2002probabilistic} and the Horus system~\cite{youssef2005horus} turn fingerprinting into a probabilistic estimate. By Bayes' rule, the posterior probability of location $c$ given the observation $\mathbf{r}$ is
+Myllymäki et al.~\cite{myllymaki2001probabilistic} and the Horus system~\cite{youssef2005horus} turn fingerprinting into a probabilistic estimate. By Bayes' rule, the posterior probability of location $c$ given the observation $\mathbf{r}$ is
 \begin{equation}
   P(c \mid \mathbf{r}) = \frac{P(\mathbf{r} \mid c)\,P(c)}{\sum_{k} P(\mathbf{r} \mid k)\,P(k)} .
   \label{eq:bayes}
 \end{equation}
-With a uniform prior $P(c)$, the posterior is determined by the likelihood alone (Section~2 of~\cite{roos2002probabilistic}; Section~5.3 of~\cite{youssef2005horus}). If the RSSI at each node is modelled as Gaussian around the fingerprint with the same standard deviation $\sigma$ (the Gaussian kernel of~\cite{roos2002probabilistic}, Section~4; the Gaussian model of~\cite{youssef2005horus}, Section~3.4), and the nodes are independent, then
+With a uniform prior $P(c)$, the posterior is determined by the likelihood alone~\cite{myllymaki2001probabilistic,youssef2005horus}. If the RSSI at each node is modelled as Gaussian around the fingerprint with the same standard deviation $\sigma$~\cite{myllymaki2001probabilistic,youssef2005horus}, and the nodes are independent, then
 \begin{equation}
   P(\mathbf{r} \mid c) \propto \prod_{i=1}^{M} \exp\!\left(-\frac{(r_i - F_{c,i})^2}{2\sigma^2}\right)
   = \exp\!\left(-\frac{D_c^2}{2\sigma^2}\right),
@@ -124,24 +124,24 @@ where the constant factor $(2\pi\sigma^2)^{-M/2}$ is omitted because it cancels 
   P(c \mid \mathbf{r}) = w_c = \frac{\exp\!\left(-D_c^2/2\sigma^2\right)}{\sum_k \exp\!\left(-D_k^2/2\sigma^2\right)} .
   \label{eq:posterior}
 \end{equation}
-Sorting the desks by $w_c$ gives a ranked list; its first three entries are the top three suspicious desks shown by the system. If a node did not receive the device, its term is left out of $D_c^2$ for every desk, so the remaining nodes still give a valid comparison. Finally, a single position can be obtained as the expected value of the location under the posterior (Eq.~(2) of~\cite{roos2002probabilistic}; the ``center of mass'' of~\cite{youssef2005horus}, Section~3.5.1):
+Sorting the desks by $w_c$ gives a ranked list; its first three entries are the top three suspicious desks shown by the system. If a node did not receive the device, its term is left out of $D_c^2$ for every desk, so the remaining nodes still give a valid comparison. Finally, a single position can be obtained as the expected value of the location under the posterior (the ``center of mass'' of Horus~\cite{youssef2005horus}):
 \begin{equation}
   \hat{x} = \sum_c w_c\,x_c, \qquad \hat{y} = \sum_c w_c\,y_c .
   \label{eq:position}
 \end{equation}
 Equations~\eqref{eq:nnss}--\eqref{eq:position} form the Bayes fingerprint method selected for the examination rooms. Its only parameter is $\sigma$, the standard deviation of the RSSI around the fingerprint; none of the papers prescribes a value, so it is chosen from measured data in \cref{sec:design-sigma}. \Cref{fig:posterior} in \cref{chap:eval} shows the probabilities $w_c$ for one measured window.
 
-\subsection{RSSI-to-Distance Calibration and Multilateration}
+\subsection{Multilateration}
 \label{sec:theory-mlat}
 
-Multilateration converts the RSSI at each node into a distance and finds the point that agrees best with all distances. Instead of the fixed model of \cref{eq:pathloss}, a monotonic quadratic model can be fitted per node on labelled data,
+Multilateration converts the RSSI at each node into a distance and finds the point that agrees best with all distances~\cite{booranawong2021rssi}. Inverting \cref{eq:pathloss} without the random term gives the distance estimate of node $i$ from its RSSI $R_i$,
 \begin{equation}
-  \log_{10} d_i = a_i R^2 + b_i R + c_i ,
-  \label{eq:calib}
+  d_i = d_0 \cdot 10^{(P_0 - R_i)/(10\,n)} .
+  \label{eq:mlatdist}
 \end{equation}
-with the constraint $2a_iR + b_i \leq 0$ on the calibrated RSSI range, which guarantees that a stronger RSSI never gives a larger distance. RSSI outside the calibrated range is clipped, and the calibration RMSE $\sigma_i$ of each node can be used as its weight $w_i = 1/\sigma_i^2$. The position minimizes the weighted squared range error inside the room $\Omega$:
+The position is the point inside the room $\Omega$ that minimizes the squared range error over the four nodes at $(x_i, y_i)$:
 \begin{equation}
-  (x^*, y^*) = \arg\min_{(x,y)\in\Omega} \sum_{i=1}^{4} w_i \left[\sqrt{(x-x_i)^2 + (y-y_i)^2} - d_i\right]^2 .
+  (x^*, y^*) = \arg\min_{(x,y)\in\Omega} \sum_{i=1}^{4} \left[\sqrt{(x-x_i)^2 + (y-y_i)^2} - d_i\right]^2 .
   \label{eq:mlat}
 \end{equation}
 The solver is started from a linear estimate obtained by subtracting the circle equation of node 1 from the others, which removes $x^2$ and $y^2$:
@@ -233,9 +233,9 @@ Besides RSSI, other properties of the Wi-Fi signal can be used for indoor locali
     Work & Main idea & Used in this project \\
     \midrule
     RADAR~\cite{bahl2000radar} & Off-line fingerprint map; nearest neighbour in signal space; averaging $k$ neighbours & Fingerprint map, distance $D_c$, sliding-window mean, error distance \\
-    Roos et al.~\cite{roos2002probabilistic} & Bayesian posterior over locations; Gaussian kernel; expected location & Likelihood $\exp(-D^2/2\sigma^2)$, uniform prior, $\hat{x} = \sum w_c x_c$ \\
+    Myllymäki et al.~\cite{myllymaki2001probabilistic} & Bayesian posterior over locations; Gaussian kernel, with the nearest neighbour as its limit for small $\sigma$ & Likelihood $\exp(-D^2/2\sigma^2)$, Bayes' rule with a prior \\
     Horus~\cite{youssef2005horus} & Probabilistic RSSI model per location; center of mass of candidates & Gaussian model, normalized weights \\
-    Multilateration & RSSI $\rightarrow$ distance, least-squares intersection & Not used; studied for comparison \\
+    Multilateration & RSSI $\rightarrow$ distance, least-squares intersection & Not used in the system \\
     Learning-based fingerprinting & Regression or classification from RSSI features to position & MLP and $k$NN classifiers for comparison \\
     Yu et al.~\cite{yu2018guide} & Guide to fingerprint-based localization of radio emitters with several sensors; one of its four applications is locating an LTE smartphone used for cheating in examinations & Supports the choice of fingerprinting for the same application \\
     Redondi and Cesana~\cite{redondi2018passive} & Review of passive Wi-Fi monitors: low-cost sniffers that capture frames of devices not associated with any network; scenarios of user localization, user profiling and device classification & Supports passive sniffing with low-cost receivers; its challenges (unassociated devices) are relevant to the second phase \\
@@ -259,7 +259,7 @@ Compared with these systems, the present work (i) uses a single $\sigma$ for all
     \toprule
     Method & Data measured beforehand & Robustness to multipath & Complexity & Suitability for four corner nodes \\
     \midrule
-    Multilateration (path-loss model) & Only a calibration per node & Low: distances are biased when the signal is reflected or blocked & Low & Limited: small RSSI errors give large distance errors \\
+    Multilateration (path-loss model) & Only the path-loss parameters $P_0$ and $n$ & Low: distances are biased when the signal is reflected or blocked & Low & Limited: small RSSI errors give large distance errors \\
     Fingerprint, nearest neighbour & Fingerprint at every desk & Medium: the map includes the effect of the room & Low & Good, but the estimate jumps between desks \\
     Bayes fingerprint & Fingerprint at every desk & Medium to high: weights several desks by their likelihood & Low; one parameter $\sigma$ & Good; gives a probability for every desk \\
     Machine learning ($k$NN, trees, MLP) & Labelled training data, usually more than a fingerprint & Medium to high, if enough data are available & Medium to high; several hyper-parameters & Good, but sensitive to the amount of data \\
@@ -272,4 +272,4 @@ Based on this comparison, the Bayes fingerprint was chosen as the main method. U
 
 \section{Summary}
 
-This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits multilateration, and derived the Bayes fingerprint of \cref{eq:position} from RADAR, Roos et al.\ and Horus, with a single parameter $\sigma$. The $k$NN and MLP classifiers and other RF techniques (FTM, AoA and CSI) were also presented, and the comparison in \cref{tab:methodcompare} explains why the Bayes fingerprint was selected as the main method and the classifiers as secondary methods. \Cref{chap:design} turns these ideas into a system design.
+This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits multilateration, and derived the Bayes fingerprint of \cref{eq:position} from RADAR, Myllymäki et al.\ and Horus, with a single parameter $\sigma$. The $k$NN and MLP classifiers and other RF techniques (FTM, AoA and CSI) were also presented, and the comparison in \cref{tab:methodcompare} explains why the Bayes fingerprint was selected as the main method and the classifiers as secondary methods. \Cref{chap:design} turns these ideas into a system design.

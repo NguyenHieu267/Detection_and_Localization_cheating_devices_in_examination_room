@@ -71,7 +71,7 @@
 
 \subsection{Sniffer Node}
 
-Each node is a NodeMCU-32S board (ESP32-S module, $48.26 \times 25.4$\,mm) with a 2.4\,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
+Each node is a NodeMCU-ESP32 board (ESP32-S module, \pending{board dimensions in mm}) with a 2.4\,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
 
 \begin{figure}[H]
   \centering
@@ -83,13 +83,13 @@ Each node is a NodeMCU-32S board (ESP32-S module, $48.26 \times 25.4$\,mm) with 
     \centering
     \includegraphics[width=0.75\textwidth]{graphics/sys-design/suction_cup.png}
   \end{minipage}
-  \caption{NodeMCU-32S board with its PCB antenna (left) and the M4 suction cup used for mounting, \O 30\,mm, 20\,mm tall (right).}
+  \caption{NodeMCU-ESP32 board with its PCB antenna (left) and the M4 suction cup used for mounting, \O 30\,mm, 20\,mm tall (right).}
   \label{fig:board}
 \end{figure}
 
 \subsection{Wall Mounting}
 
-Taping the boards to the wall is not repeatable and lets the board tilt. Three mounting options based on M4 suction cups were compared (\cref{fig:mounting,tab:mounting}).
+Taping the boards to the wall is not repeatable and lets the board tilt. Three mounting options based on M4 suction cups were compared: a foam pad, an acrylic plate and an acrylonitrile butadiene styrene (ABS) enclosure (\cref{fig:mounting,tab:mounting}).
 
 \begin{figure}[H]
   \centering
@@ -115,7 +115,7 @@ Taping the boards to the wall is not repeatable and lets the board tilt. Three m
   \end{tabular}
 \end{table}
 
-Option~2 was chosen: a 2--3\,mm acrylic plate of about $75 \times 45$\,mm with the board in the centre, the antenna above the top edge, at least 15\,mm from metal and about 20\,mm from the wall, identical at all four nodes.
+Option~2 was chosen: an acrylic plate (\pending{plate thickness and size in mm}) with the board in the centre, the antenna above the top edge, away from metal (\pending{minimum distance to metal in mm}) and at a fixed distance from the wall (\pending{distance to the wall in mm}), identical at all four nodes.
 
 \section{Firmware Design}
 \label{sec:design-fw}
@@ -144,7 +144,7 @@ All four nodes synchronize their clocks with SNTP, using the servers \texttt{poo
 
 \subsection{Message Format and Chunking}
 
-A phone can send tens of frames per second, and an MQTT message on the ESP32 is limited by its buffer. The publisher therefore splits the samples of one epoch into chunks of at most 16 samples and 4096 bytes. Each chunk is a JSON object with the session, node, epoch number, sniff start and end time, chunk index and count, the list of samples and the health counters (queue drops, batch drops and publish failures). The MAC address is not sent: each sample carries a device token, the SHA-256 hash of the six MAC bytes followed by a shared salt. When a node connects it also publishes a \texttt{ready} message. All messages use QoS~0; missing chunks are detected at the gateway from the chunk index and count.
+A node receives up to about 40 frames of the phone per second (\cref{sec:eval-frames}), and an MQTT message on the ESP32 is limited by its buffer. The publisher therefore splits the samples of one epoch into chunks of at most 16 samples and 4096 bytes. Each chunk is a JSON object with the session, node, epoch number, sniff start and end time, chunk index and count, the list of samples and the health counters (queue drops, batch drops and publish failures). The MAC address is not sent: each sample carries a device token, the SHA-256 hash of the six MAC bytes followed by a shared salt. When a node connects it also publishes a \texttt{ready} message. All messages use QoS~0; missing chunks are detected at the gateway from the chunk index and count.
 
 \subsection{Configuration Without Reflashing}
 
@@ -215,7 +215,7 @@ The collection mode stores data exactly as the nodes captured them, so that ever
   \item \textbf{Runs:} A run is labelled with the desk and a run number, for example \texttt{Z1\_run01}; measuring the same desk again in the same session gives \texttt{Z1\_run02}, also after a restart of the gateway. Runs are never merged in the file.
   \item \textbf{Capture time:} A frame is labelled with the run only if its capture time lies inside the 30\,s of the run; frames that arrive late are still accepted during a receive wait of 3\,s, which does not extend the measurement.
   \item \textbf{Readiness:} A run can only start if all four nodes have sent recent data, are NTP-synchronized and use the selected session.
-  \item \textbf{Status:} A run is Completed if it ended normally and no interruption (node not ready, new queue or batch drops) was recorded; otherwise it is Partial. The operator can also mark a finished run as Excluded, for example when a node was disconnected. Partial and Excluded runs keep all their frames in the file but are not used by the data processing.
+  \item \textbf{Status:} A run is Completed if it ended normally, every one of the four nodes delivered at least one frame during the run, and no interruption (node not ready, new queue or batch drops) was recorded; otherwise it is Partial. The operator can also mark a finished run as Excluded, for example when a node was disconnected. Partial and Excluded runs keep all their frames in the file but are not used by the data processing.
   \item \textbf{Duplicates:} A chunk received twice (same node, epoch and chunk index) is written once; distinct frames with the same RSSI and time are all kept.
 \end{itemize}
 
@@ -228,11 +228,11 @@ The collection mode stores data exactly as the nodes captured them, so that ever
   \label{fig:runstate}
 \end{figure}
 
-\Cref{tab:csv} shows the first rows of a run in the dataset file.
+\Cref{tab:csv} shows four rows from the last second of run \texttt{Z1\_run02} in room 302 (the run started at 05:48:20\,UTC).
 
 \begin{table}[H]
   \centering
-  \caption{Dataset CSV: one row per frame (example rows from run \texttt{Z1\_run02}, room 302).}
+  \caption{Dataset CSV: one row per frame (four rows of run \texttt{Z1\_run02}, room 302).}
   \label{tab:csv}
   \small
   \begin{tabular}{lllrrrr}

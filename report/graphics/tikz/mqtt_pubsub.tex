@@ -1,9 +1,9 @@
 \begin{tikzpicture}
   \foreach \n [count=\i] in {ESP01,ESP02,ESP03,ESP04} {
     \node[blk, minimum width=20mm] (e\i) at (0,{-1.3*(\i-1)}) {\textbf{\n}};
-    \draw[arr] (e\i.east) -- node[elbl, above, fill=none] {\footnotesize publish \texttt{rf/v1/nodes/\n/observation}} (7.0,{-1.3*(\i-1)}) -- (8.0,-1.95);
+    \draw[arr] (e\i.east) -- node[elbl, above, fill=none] {\footnotesize publish \texttt{rf/v1/nodes/\n/observation}} (7.6,{-1.3*(\i-1)}) -- (9.0,-1.95);
   }
-  \node[blko, minimum width=26mm, minimum height=16mm, anchor=west] (b) at (8.0,-1.95) {\textbf{MQTT broker}\\\small Mosquitto};
-  \node[blkg, minimum width=26mm, minimum height=14mm, below=12mm of b] (g) {\textbf{Gateway}\\\small subscriber};
+  \node[blko, minimum width=26mm, minimum height=16mm, anchor=west] (b) at (9.0,-1.95) {\textbf{MQTT broker}\\\small Mosquitto};
+  \node[blkg, minimum width=26mm, minimum height=14mm, below=14mm of b] (g) {\textbf{Gateway}\\\small subscriber};
   \draw[arr] (b) -- node[elbl, right, fill=none, align=left] {\footnotesize subscribe\\\footnotesize\texttt{rf/v1/nodes/+/observation}} (g);
 \end{tikzpicture}

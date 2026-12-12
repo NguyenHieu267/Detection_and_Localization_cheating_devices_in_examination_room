@@ -16,6 +16,8 @@
 % Cross-references
 \usepackage[nameinlink]{cleveref}
 \usepackage{xurl}
+\usepackage[backend=bibtex, style=numeric, sorting=nyt, urldate=short, dateabbrev=true]{biblatex}
+\addbibresource{refs/references.bib}
 
 % Figures: graphicx and caption are already loaded by hcmut-thesis.cls.
 \usepackage{float}
@@ -253,8 +255,7 @@
 
 \cleardoublepage
 
-\bibliographystyle{plainnat}
-\bibliography{refs/references}
+\printbibliography[heading=bibintoc, title={References}]
 
 % ============================================================
 % APPENDIX
