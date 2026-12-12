@@ -12,7 +12,7 @@
 \section{Dataset}
 \label{sec:eval-env}
 
-Two kinds of environment were used (\cref{tab:datasets}). The \emph{first room} ($4.3 \times 4.2$\,m) was divided into 0.3\,m cells to compare all methods finely and to test the real-time system. The \emph{examination rooms} 401 and 302 of building C4 (\cref{fig:rooms}), with 25 desks each, test whether a method can point at the correct desk in the target application; desk coordinates were measured from node ESP01 (\cref{fig:layouts}). In all experiments the phone (Oppo A58) acted as a hotspot and was left 30\,s at each position. In the examination rooms the dashboard grid ($9 \times 9$\,m, 0.6\,m cells) was used only to label the runs \texttt{Z1}--\texttt{Z25} by desk; the true positions are the measured desk centres.
+Two kinds of environment were used (\cref{tab:datasets}). The first room ($4.3 \times 4.2$\,m) was divided into 0.3\,m cells to compare all methods finely and to test the real-time system. The examination rooms 401 and 302 of building C4 (\cref{fig:rooms}), with 25 desks each, test whether a method can point at the correct desk in the target application; desk coordinates were measured from node ESP01 (\cref{fig:layouts}). In all experiments the phone (Oppo A58) acted as a hotspot and was left 30\,s at each position. In the examination rooms the dashboard grid ($9 \times 9$\,m, 0.6\,m cells) was used only to label the runs \texttt{Z1}--\texttt{Z25} by desk; the true positions are the measured desk centres.
 
 \begin{table}[H]
   \centering
@@ -24,7 +24,6 @@ Two kinds of environment were used (\cref{tab:datasets}). The \emph{first room} 
     Dataset (date) & Size & Positions & Use \\
     \midrule
     First room (7 Nov) & $4.3 \times 4.2$\,m & 182 cells & Earlier prototype: all methods, replay; 6\,975 one-second vectors \\
-    Classroom (21 Nov) & -- & 25 desks & Bayes, re-measured desks \\
     Room 401 (18 Nov) & $\approx 8.7 \times 8.8$\,m & 25 desks & Bayes, re-measured desks; 31 runs, raw frames \\
     Room 401 (28 Nov) & $8.65 \times 8.8$\,m & 25 desks & All methods, worked example; 30 runs, raw frames \\
     Room 302 (28 Nov) & $8.72 \times 8.62$\,m & 25 desks & All methods, worked example; 27 runs, raw frames \\
@@ -50,9 +49,24 @@ Two kinds of environment were used (\cref{tab:datasets}). The \emph{first room} 
 
 \section{Evaluation Metrics}
 
-The metrics are the \emph{error distance} between the estimate and the true position~\cite{bahl2000radar}, its mean, median and 90th percentile, and a hit rate: the \emph{exact-cell rate} in the first room and the \emph{correct-desk rate} in the examination rooms (the share of windows whose nearest desk to $(\hat{x},\hat{y})$ is the true desk). Two test protocols are distinguished. \emph{Seen positions}: the position is in the map or training set, and the test uses other seconds of it. \emph{Unseen positions}: the position is left out of the training set (held-out zones), which measures interpolation. Runs interrupted during collection (marked \emph{Partial}) and one run with a disconnected node were excluded before any result was computed.
+The metrics are the error distance between the estimate and the true position~\cite{bahl2000radar}, its mean, median and 90th percentile, and a hit rate: the exact-cell rate in the first room and the correct-desk rate in the examination rooms (the share of windows whose nearest desk to $(\hat{x},\hat{y})$ is the true desk). Two test protocols are distinguished. Seen positions: the position is in the map or training set, and the test uses other seconds of it. Unseen positions: the position is left out of the training set (held-out zones), which measures interpolation. Runs interrupted during collection (marked Partial) and one run with a disconnected node were excluded before any result was computed.
+
+\subsection{Evaluation Protocol}
+\label{sec:eval-protocol}
+
+The results of a fingerprint method depend strongly on how the data are split between the map and the test. If the map and the test come from the same 30\,s run, the two parts are only a few seconds apart and share the same conditions, so the result is optimistic. For this reason, the final evaluation follows the protocol below:
+
+\begin{itemize}
+  \item \textbf{Windows:} The one-second RSSI vectors are grouped into windows of 10\,s that do not overlap, so that no second is used in two test windows.
+  \item \textbf{Map and test from different sessions:} The fingerprint map (or the training set of the MLP classifier) and the test windows always come from different sessions, for example from two different days in the same room (leave-one-session-out). The data are never split at random.
+  \item \textbf{Metrics:} For each method, the correct-desk rate, the rate of the correct or a neighbouring desk (one of the eight surrounding desks), the rate at which the true desk is among the top three desks, and the mean, median and 90th percentile of the error distance are reported.
+  \item \textbf{Baselines:} Every result is compared with two simple baselines: a random guess among the desks and a constant guess of the desk in the middle of the room.
+\end{itemize}
+
+The results in \cref{sec:eval-results} below were obtained with the map and the test taken from the same run and should therefore be read as an upper bound of the accuracy. \pending{Add the results with the map and test from different sessions (protocol above) for the Bayes fingerprint and the MLP classifier, including top-three and baselines, after the code is updated.}
 
 \section{Experimental Results}
+\label{sec:eval-results}
 
 \subsection{Preliminary Study in a Small Room}
 
@@ -130,7 +144,6 @@ The same calculation for desk Z1 of room 302 gives $D^2 = 14.87$ for Z1 against 
     Room (date) & Points & Same run & Re-measured at once & 24--35 min later \\
     \midrule
     First room (7 Nov) & 182 cells & 0.25\,m / 61\,\%$^{*}$ & 0.17--0.39\,m & -- \\
-    Classroom (21 Nov) & 25 desks & 1.25\,m / 61\,\% & 2.70\,m / 25\,\% & -- \\
     Room 401 (18 Nov) & 25 desks & 0.13\,m / 95\,\% & 0.19\,m / 85\,\% & 1.86\,m / 45\,\% \\
     Room 401 (28 Nov) & 25 desks & 0.35\,m / 93\,\% & 0.04\,m / 100\,\% & 0.00\,m / 100\,\% \\
     Room 302 (28 Nov) & 25 desks & 0.05\,m / 98\,\% & 0.00\,m / 100\,\% & 1.20\,m / 0\,\% \\

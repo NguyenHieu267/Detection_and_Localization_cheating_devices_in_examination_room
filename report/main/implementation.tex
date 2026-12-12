@@ -18,7 +18,7 @@
     Node hardware & 4 $\times$ NodeMCU-32S (ESP32-S, dual core, 2.4\,GHz PCB antenna) \\
     Firmware & Arduino-ESP32 on PlatformIO (\texttt{espressif32}, board \texttt{esp32dev}), ArduinoJson 7.4, PubSubClient 2.8, mbedTLS SHA-256 \\
     Network & Phone hotspot 2.4\,GHz (laptop + 4 nodes), Mosquitto broker on port 1883 \\
-    Gateway & Python 3.13--3.14, FastAPI, Uvicorn, paho-mqtt 2, Pydantic 2, python-dotenv; CSV storage \\
+    Gateway & Python 3.14.7, FastAPI, Uvicorn, paho-mqtt 2, Pydantic 2, python-dotenv; CSV storage \\
     Localization analysis & Python, NumPy, pandas, scikit-learn (MLP classifier), Matplotlib; Microsoft Excel for step-by-step verification \\
     Source control & GitHub \pending{repository link} \\
     \bottomrule
@@ -50,7 +50,7 @@ Configuration shared by the programs (mode, session, broker address and port, ta
 
 \section{Hardware Implementation}
 
-The four nodes are mounted on acrylic plates with M4 suction cups (\cref{tab:mounting}) at the four corners of the room, at a height of 1.55\,m in the examination rooms, with the antenna above the plate. Node ESP01 is the origin of the coordinate system; ESP02 is along the $x$ axis and ESP03 along the $y$ axis. Firmware updates should be installed over the air (OTA) so that the boards do not need to be removed from the wall. \pending{Dat: add OTA to the firmware and describe it.}
+The four nodes are mounted on acrylic plates with M4 suction cups (\cref{tab:mounting}) at the four corners of the room, at a height of 1.55\,m in the examination rooms, with the antenna above the plate; the desks are 0.74\,m high. Taking the lecturer's platform as the front (bottom) of the room, ESP01 is at the bottom-right corner near the lecturer's desk and computer, ESP02 at the bottom-left corner near the door, ESP03 at the top-right corner and ESP04 at the top-left corner. Node ESP01 is the origin of the coordinate system; ESP02 is along the $x$ axis and ESP03 along the $y$ axis. Firmware updates should be installed over the air (OTA) so that the boards do not need to be removed from the wall. \pending{Dat: add OTA to the firmware and describe it.}
 
 During data collection node ESP04 received packets less regularly than the others. \pending{Dat: add serial-print traces of ESP04 and another node, and conclude whether the cause is the firmware or the hardware.}
 
@@ -63,7 +63,7 @@ At boot the firmware loads the configuration from NVS. Without Wi-Fi credentials
 \begin{figure}[H]
   \centering
   \includegraphics[height=0.48\textheight]{graphics/impl/esp_config.jpg}
-  \caption{Configuration page served by a node: node ID, Wi-Fi, MQTT broker, session, target MAC, capture mode and timing; after \emph{Save and restart} the node answers \texttt{saved: true, restarting: true}.}
+  \caption{Configuration page served by a node: node ID, Wi-Fi, MQTT broker, session, target MAC, capture mode and timing; after ``Save and restart'' the node answers \texttt{saved: true, restarting: true}.}
   \label{fig:espconfig}
 \end{figure}
 
@@ -80,7 +80,7 @@ The promiscuous callback accepts only management and data frames with a valid 80
 
 \subsection{Publisher Task}
 
-The publisher task waits on the queue with a 10\,ms timeout. Samples of the same epoch are accumulated in a buffer of up to 512 samples; when a sample of a new epoch arrives, or an end-of-window marker, the buffer is serialized with ArduinoJson into chunks of at most 16 samples and 4096 bytes and published on \texttt{rf/v1/nodes/<node>/observation}. After each epoch the task prints a status line:
+The publisher task waits on the queue with a 10\,ms timeout. Samples of the same epoch are accumulated in a buffer of up to 512 samples. When the end-of-window marker of the epoch arrives, the buffer is serialized with ArduinoJson into chunks of at most 16 samples and 4096 bytes and published on \texttt{rf/\allowbreak v1/\allowbreak nodes/\allowbreak <node>/\allowbreak observation}. If a sample of a new epoch arrives before the marker of the current epoch, the marker was lost and the window cannot be confirmed as complete, so the buffered samples are dropped and counted as batch drops instead of being published. After each epoch the task prints a status line:
 \begin{center}
   \small\texttt{[RAW] epoch=\ldots{} synced=1 samples=\ldots{} chunks=\ldots{} queue\_drops=0 batch\_drops=0 \ldots}
 \end{center}
@@ -126,14 +126,14 @@ The epoch reconstructor keeps a bucket per \texttt{(session, epoch)}, computes t
 The Bayes fingerprint works offline on the CSV files of the gateway:
 
 \begin{enumerate}
-  \item read the dataset and the runs file, keep only \emph{Completed} runs (and drop runs noted as faulty during the session);
+  \item read the dataset and the runs file, keep only Completed runs (and drop runs noted as faulty during the session);
   \item for each run, node and second, take the median RSSI of the frames (5--26 frames per node per second);
   \item slide a 10\,s window over the seconds of the run and average each node, giving $\mathbf{r}$; windows in which a node is silent are skipped;
   \item build the fingerprint $\mathbf{F}_c$ of each desk as the mean of the windows of the first half of its first run;
   \item for every test window, compute $D_c^2$ for all desks, the weights $w_c$ with $\sigma = 1.5$\,dB and the position $(\hat{x}, \hat{y})$ of \cref{eq:position}, then the nearest desk and the error against the measured desk coordinates.
 \end{enumerate}
 
-These steps are implemented in \texttt{localization/bayes\_fingerprint.py} (\cref{app:bayes}), about 140 lines of Python using only NumPy and pandas. The measured desk coordinates and the CSV paths of each room are kept in \texttt{localization/rooms.json}; desks are numbered column by column in a snake starting next to ESP01. The program keeps only \emph{Completed} runs from the runs file (plus an explicit exclusion list for runs noted as faulty), so that the gateway status directly decides which data enter the map. The main functions are:
+These steps are implemented in \texttt{localization/bayes\_fingerprint.py} (\cref{app:bayes}), of Python using NumPy and pandas. The measured desk coordinates and the CSV paths of each room are kept in \texttt{localization/rooms.json}; desks are numbered column by column in a snake starting next to ESP01. The program keeps only Completed runs from the runs file (plus an explicit exclusion list for runs noted as faulty), so that the gateway status directly decides which data enter the map. The main functions are:
 
 \begin{table}[H]
   \centering

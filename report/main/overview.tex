@@ -4,47 +4,69 @@
 % ============================================================
 
 \chapter{Introduction}
+\label{chap:intro}
 
 \textit{In this chapter, the motivation, the problem, the objectives and the scope of the project are presented, together with the development method and the outline of the report.}
 
 
 \section{Motivation}
 
-Smartphones, smart watches and other wireless devices make it easy to receive answers during a written examination. Invigilators can only check what they see, and a phone in a pocket or under a desk is easy to hide. Every such device, however, transmits radio-frequency (RF) frames from time to time: a phone with Wi-Fi switched on sends probe requests and data frames even when the screen is off, and a phone used as a hotspot transmits beacons continuously. These frames can be received by low-cost receivers and used both to \emph{detect} that an unknown device is present in the room and to \emph{localize} it, that is, to estimate where in the room, and ideally on which desk, it is.
+Smartphones, smart watches and other wireless devices make it possible for a candidate to receive answers from outside the room during a written examination. Invigilators mainly rely on what they can see, and a device hidden in a pocket, a sleeve or under a desk is difficult to notice. However, these devices still transmit radio signals: a smartphone with Wi-Fi enabled sends probe requests and data frames from time to time, even when its screen is off, and a smartphone used as a hotspot sends beacon frames continuously. These radio-frequency (RF) signals can be received by low-cost modules and used both to detect that an unauthorized device is present and to localize it, that is, to estimate where it is in the room and, if possible, at which desk.
 
-This project builds such a system from four ESP32 boards placed at the corners of the room. The boards capture the received signal strength indicator (RSSI) of nearby Wi-Fi transmitters and send it over MQTT to a gateway on a laptop. The gateway records labelled raw data; a Bayes fingerprint map built from these data finds the desk of the device, and the same map is used in a real-time mode that shows the estimated desk on a web dashboard.
+Several tools and systems already exist to detect cheating in examinations, but each of them still has its own challenges\pending{reference needed: one source for each category below (survey, product page or paper).}:
+
+\begin{itemize}
+  \item \textbf{AI cameras with behaviour and pose analysis:} Cameras with pose estimation recognize unusual gestures, such as turning around, looking at a neighbour's paper, bending under the desk or touching the ear or face repeatedly, and then alert the invigilator. They can only analyse what is visible: a device hidden in a pocket or under the desk does not cause a clear gesture, while normal movements can be classified as suspicious and cause false alarms. These systems also need several cameras per room and enough computing power for real-time processing, and recording candidates continuously raises privacy concerns.
+  \item \textbf{Face recognition and identity verification:} The face of each candidate is compared with a registered photo to detect impersonation or a stranger in the room. This approach checks who is sitting at the desk, not whether that person uses a device. Its accuracy also depends on lighting, camera angle and objects covering the face.
+  \item \textbf{Signal and metal detectors:} Hand-held RF, Bluetooth or SIM detectors and metal detectors are used to find micro earphones, hidden cameras and transmitters carried on the body or in objects. Since each candidate has to be checked one by one, they are usually used only at the entrance before the examination starts, so a device switched on later is not detected. In addition, a hand-held RF detector only indicates that a signal is present nearby; it cannot tell which of several neighbouring desks the signal comes from, and it is easily triggered by access points and by the invigilators' own devices.
+  \item \textbf{Screen and computer activity monitoring:} In computer-based and online examinations, monitoring software records switches between windows and tabs, takes screenshots and detects unusual typing or the use of AI tools. It only observes the examination computer, so it cannot be used in paper-based examinations and does not see a second device, such as a smartphone, used next to the computer.
+  \item \textbf{Audio and environment monitoring:} Microphones detect unusual sounds, such as a candidate reading the questions aloud or sound coming from an earphone. In a room with many candidates the background noise is high, which leads to more false alarms, and micro earphones or silent text messages produce almost no sound.
+\end{itemize}
+
+None of these approaches observes the radio channel during the whole examination and points to the desk where a transmitting device is located. A system based on passive RF sensing can cover this gap: it does not record images of the candidates, does not require checking each candidate individually, and can be used for both paper-based and computer-based examinations. This project builds such a system with four ESP32 modules placed at the corners of the room. The modules measure the received signal strength indicator (RSSI) of nearby Wi-Fi transmitters and send the measurements over MQTT to a gateway running on a laptop. The gateway stores labelled raw data; a Bayes fingerprint map built from these data estimates the desk of the device, and the same map is used in a real-time mode that shows the estimated desk on a web dashboard.
 
 \section{Problem Statement}
 
 Three problems have to be solved together:
 
 \begin{itemize}
-  \item \textbf{Acquisition.} Capture the RSSI of the target device at four synchronized receivers and deliver it to a central computer without losing packets or mixing up time windows.
-  \item \textbf{Detection.} Separate legitimate transmitters (access points, the invigilator's devices, the nodes themselves) from unknown ones, using only what the passive receivers observe. In the current prototype the nodes follow a configured target MAC; separating unknown devices automatically is left to future work.
-  \item \textbf{Localization.} Estimate the position of a transmitter accurately enough to point at a small area of the room, and finally at a single desk. In an examination room desks are about 1.2--1.8\,m apart, so an error of more than about 1\,m is not useful.
+  \item \textbf{Acquisition:} The RSSI of the target device has to be measured by four synchronized receivers and delivered to a central computer without losing packets or mixing up time windows.
+  \item \textbf{Detection:} Legitimate transmitters, such as access points, the invigilators' devices and the nodes themselves, have to be separated from unknown devices using only what the passive receivers observe. In the current prototype the nodes follow a configured target MAC address; separating unknown devices automatically is left to the next phase.
+  \item \textbf{Localization:} The position of the transmitter has to be estimated accurately enough to point at a small area of the room and, finally, at a single desk. Since desks in an examination room are about 1.2--1.8\,m apart, an error larger than about 1\,m is not sufficient.
 \end{itemize}
 
-Localization from RSSI is difficult indoors. Walls, furniture and people reflect and block the signal (multipath and shadowing), so the RSSI measured by a node does not decrease smoothly with distance. The project therefore uses a probabilistic fingerprint (Bayes) as the main method and compares it on the same data with a secondary, learning-based method: an MLP that classifies each RSSI window directly into a desk.
+Localization from RSSI is difficult indoors. Walls, furniture and people reflect and block the signal (multipath and shadowing), so the RSSI measured at a node does not decrease smoothly with distance. For this reason, the project uses a probabilistic fingerprint method (Bayes fingerprint) as the main method and compares it on the same data with a secondary, learning-based method: a multilayer perceptron (MLP) that classifies each RSSI window directly into a desk.
 
 \section{Goals}
 
-The objective is a working prototype that detects unknown Wi-Fi devices in an examination room and localizes them as precisely as possible. The tasks are:
+Our project focuses on achieving the following key goals:
 
 \begin{enumerate}
-  \item Design the ESP32 firmware: promiscuous sniffing, target filtering, time synchronization, epoch windows and MQTT publishing, configurable from a web page without reflashing.
-  \item Build four nodes and a repeatable way to fix them on the walls.
-  \item Implement the gateway: MQTT ingestion, a collection mode that records every original frame to CSV, epoch reconstruction and a real-time mode that applies the trained Bayes map, with a dashboard.
-  \item Collect labelled RSSI datasets: a $4.3 \times 4.2$\,m room divided into 0.3\,m cells, and two real examination rooms with 25 desks each.
-  \item Localize the device at desk level with a Bayes fingerprint, justify the formula from the literature and from measured data, and compare it with an MLP classifier.
+  \item \textbf{Research and Foundation Establishment:} Study the theoretical background of passive RF localization: the behaviour of RSSI indoors, passive Wi-Fi sniffing, the MQTT protocol and the main localization methods (fingerprinting, Bayesian estimation, multilateration and machine learning), together with the metrics used to evaluate them. The methods used in the system are selected based on this study.
+  \item \textbf{System Pipeline Construction:} Build the complete pipeline of the system, from the sensor nodes to the user: ESP32 nodes that capture and timestamp Wi-Fi frames, MQTT transport, a gateway that validates, stores and processes the data, a localization model, and a web dashboard that shows the result in real time. The system can be configured without reflashing the nodes and installed in a new room with little effort.
+  \item \textbf{Desk-Level Localization Model:} Collect labelled RSSI datasets desk by desk, build a Bayes fingerprint as the main localization method, and compare it with an MLP classifier on the same data, so that the choice of method is supported by measurements.
+  \item \textbf{Accurate Localization Across Rooms:} Localize the device accurately in several examination rooms of the same size ($9 \times 9$\,m), to show that the method and its parameters do not depend on a single room.
+  \item \textbf{Real Unknown-Device Detection:} Detect real unknown devices automatically, such as smartphones, smart watches or earphones in normal use, instead of only a smartphone acting as a hotspot whose MAC address is configured in advance, and separate them from legitimate transmitters in the room.
 \end{enumerate}
+
+During the \emph{Computer Engineering Project}, the first three goals will be fulfilled, while in the \emph{Capstone Project}, the last two goals will be accomplished.
+
+These goals cover the five requirements of the project assignment. The first goal answers the survey of RF detection and indoor localization methods and the choice of hardware and algorithm. The second goal covers the RF receiver module, the sensor network and the central system that displays alerts and suspicious positions. The third and fourth goals cover the collection and processing of RSSI data for localization and the experiments that measure localization accuracy and evaluate the extension to real examination rooms. The fifth goal covers the detection of devices that are actually in use and the rate of correct and false detections.
 
 \section{Scope}
 
-The object of study is the passive detection and localization of 2.4\,GHz Wi-Fi transmitters with four ESP32 receivers. The experiments use a small room of $4.3 \times 4.2$\,m and two examination rooms of about $8.7 \times 8.7$\,m with 25 two-seat desks, the nodes at the four corners, and one phone model (Oppo A58). In localization experiments the phone acts as a hotspot and the nodes follow its MAC address (BSSID). Bluetooth-only devices and devices with the radio switched off are outside the scope. Fingerprint and learning methods require data measured in the room beforehand.
+The object of study is the passive detection and localization of 2.4\,GHz Wi-Fi transmitters with four ESP32 receivers placed at the four corners of the room, at a height of 155\,cm. The project targets one type of room: an examination room of about $9 \times 9$\,m with 25 two-seat desks, such as rooms 401-C4 and 302-C4 used in the experiments. Instead of a single exact position, the expected result is a short list: the system has to correctly identify the \textbf{top three suspicious desks} that may hold a cheating device, so that the invigilator can check them in person. A smaller room was used only for a preliminary study of the methods. In the experiments, the target device is an Oppo A58 smartphone acting as a 2.4\,GHz Wi-Fi hotspot. Devices that use only Bluetooth and devices with the radio switched off are outside the scope, and the fingerprint and learning methods require data measured in the room beforehand.
+
+In terms of time distribution, the project will be divided into two main phases:
+
+\begin{enumerate}
+  \item \textbf{Computer Engineering Project:} This phase covers the theoretical study, the system pipeline (firmware, MQTT, a gateway with a collection mode and a real-time mode, and the dashboard), and the collection of labelled datasets in $9 \times 9$\,m examination rooms. The Bayes fingerprint is built on these data and compared with an MLP classifier. In this phase the nodes follow one configured device (a smartphone acting as a hotspot), so that the localization method can be evaluated with a known ground truth.
+  \item \textbf{Capstone Project:} This phase builds on the foundation of the Computer Engineering Project. It focuses on validating the localization in several rooms of the same size, detecting unknown devices automatically, showing real-time alerts with the top three suspicious desks, and testing the system in real examination conditions to assess its accuracy and scalability.
+\end{enumerate}
 
 \section{Research and Development Methodology}
 
-The work followed an iterative, data-driven process (\cref{fig:timeline}). A first prototype with firmware, MQTT and a dashboard was built; a collection mode was then added to record labelled data in a small room; the gateway was then simplified to store raw frames in CSV, the examination rooms were measured desk by desk, and the Bayes fingerprint was selected and justified from the literature and from measured statistics. Parameters were fixed on earlier data and kept for later rooms, so that results in a new room are a fair test.
+The work followed an iterative, data-driven process, whose stages are shown in \cref{fig:timeline}. A first prototype with the firmware, MQTT and a dashboard was built. A collection mode was then added to record labelled data in a small room. After that, the gateway was simplified to store raw frames in CSV files, the examination rooms were measured desk by desk, and the Bayes fingerprint was selected based on the literature and on statistics of the measured data. Parameters were fixed on earlier data and kept for later rooms, so that the results in a new room are a fair test.
 
 \begin{figure}[H]
   \centering
@@ -64,8 +86,19 @@ The work followed an iterative, data-driven process (\cref{fig:timeline}). A fir
 
 \section{Project Structure}
 
-\Cref{chap:theory} presents RSSI, MQTT and the localization methods with the papers they are based on. \Cref{chap:design} describes the requirements and the design of the firmware, the gateway and its two modes, the Bayes fingerprint and the detection logic, and then explains the implementation of every component. \Cref{chap:eval} reports the experiments: the preliminary comparison in a small room, the quality of the collected data, the results in the examination rooms and the analysis of the chosen parameters. \Cref{chap:concl} concludes, and \Cref{chap:phase2} lists the plan for the next phase.
+The Computer Engineering Project report is divided into six chapters, with the contents summarized as follows:
+
+\begin{itemize}
+  \item \textbf{Chapter 1: Introduction:} This chapter presents the motivation of the project, including the risk of hidden wireless devices in examinations and the limits of existing anti-cheating tools. It then defines the problem, the goals, the scope of each phase and the development method.
+  \item \textbf{Chapter 2: Theoretical Background:} This chapter introduces RSSI and its behaviour indoors, passive Wi-Fi sniffing and MQTT, and then the localization methods (fingerprinting, Bayesian estimation, multilateration and learning-based models), together with the papers on which the Bayes fingerprint is based.
+  \item \textbf{Chapter 3: System Design and Implementation:} This chapter describes the requirements and the architecture of the system, the design of the firmware and of the gateway with its collection and real-time modes, the Bayes fingerprint and the MLP classifier, and the implementation of each component.
+  \item \textbf{Chapter 4: Experiment and Evaluation:} This chapter describes the datasets and the evaluation metrics, reports the results of the Bayes fingerprint and the MLP classifier in the examination rooms, and discusses the chosen parameters.
+  \item \textbf{Chapter 5: Conclusion:} This chapter summarizes the results and contributions of the first phase and its limitations.
+  \item \textbf{Chapter 6: Plan For Phase 2:} This chapter presents the work planned for the Capstone Project, based on the limitations found in the first phase.
+\end{itemize}
 
 \section{Summary}
 
-This chapter explained why a phone hidden in an examination room can be found through its Wi-Fi frames, defined the three problems of acquisition, detection and localization, and set the objective of locating a device at desk level with four ESP32 nodes. \Cref{chap:theory} introduces the background needed to reach that objective.
+In this chapter, we explained why wireless devices are a threat to fair examinations and why the existing tools are not sufficient. Cameras and microphones only observe what can be seen or heard, face recognition checks the identity of a candidate but not the devices, hand-held detectors are used once at the entrance and cannot point to a desk, and screen monitoring only applies to computer-based examinations. A device that uses Wi-Fi, however, cannot avoid sending radio frames, which makes passive RF sensing a useful complement to these tools. Based on this observation, three problems were defined: acquiring synchronized RSSI from several receivers, separating unknown transmitters from legitimate ones, and localizing a transmitter precisely enough to point at a desk despite multipath and shadowing indoors.
+
+To solve these problems, the project sets five goals divided into two phases. The Computer Engineering Project builds the theoretical foundation, the complete pipeline from the ESP32 nodes to the dashboard, and a desk-level localization model, with the Bayes fingerprint as the main method and an MLP classifier as a learning-based comparison. The Capstone Project will then validate the localization in several $9 \times 9$\,m rooms and detect real unknown devices, with the final aim of showing the top three suspicious desks to the invigilator in real time. \Cref{chap:theory} introduces the background needed to reach these goals.

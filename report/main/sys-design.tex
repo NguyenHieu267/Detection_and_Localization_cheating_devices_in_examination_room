@@ -149,7 +149,7 @@ Option~2 was chosen: a 2--3\,mm acrylic plate of about $75 \times 45$\,mm with t
 
 \subsection{Task Structure}
 
-The node firmware separates capture from transmission (\cref{fig:fwtasks}). The Wi-Fi driver calls a promiscuous callback for every received frame. The callback must return quickly, so it only checks whether the transmitter (or BSSID) is the configured target MAC and whether the capture window is open, builds a small \emph{sample} (RSSI, capture time, channel, frame type and subtype, device token) and puts it into a FreeRTOS queue of 512 entries without blocking. A separate publisher task, pinned to a CPU core, takes samples from the queue, groups them by epoch and publishes them. If the queue is full, the sample is dropped and a counter is increased, so that losses are visible at the gateway (NFR-04).
+The node firmware separates capture from transmission (\cref{fig:fwtasks}). The Wi-Fi driver calls a promiscuous callback for every received frame. The callback must return quickly, so it only checks whether the transmitter (or BSSID) is the configured target MAC and whether the capture window is open, builds a small sample (MAC address, RSSI, capture time, channel, frame type and subtype) and puts it into a FreeRTOS queue of 512 entries without blocking. A separate publisher task, pinned to a CPU core, takes samples from the queue, groups them by epoch, replaces the MAC address with a device token and publishes them. If the queue is full, the sample is dropped and a counter is increased, so that losses are visible at the gateway (NFR-04).
 
 \begin{figure}[H]
   \centering
@@ -174,7 +174,7 @@ The node firmware separates capture from transmission (\cref{fig:fwtasks}). The 
 
 \subsection{Epochs and Time Synchronization}
 
-All four nodes synchronize their clocks with SNTP (\texttt{pool.ntp.org}, \texttt{time.nist.gov}). Time is divided into epochs of $T_e = 1000$\,ms; the epoch number is $\lfloor t_{\text{unix,ms}} / T_e \rfloor$, so the four nodes agree on it without talking to each other. In each epoch the radio listens during a sniff window of $T_s = 700$\,ms and the remaining 300\,ms are left for publishing (\cref{fig:epoch}). Samples captured before the clock is synchronized are marked \texttt{synced = false} and are not used for localization. A planned revision uses an 800/200\,ms split.
+All four nodes synchronize their clocks with SNTP, using the servers \texttt{pool.ntp.org} and \texttt{time.nist.gov}. Time is divided into epochs of $T_e = 1000$\,ms; the epoch number is $\lfloor t_{\text{unix,ms}} / T_e \rfloor$, so the four nodes agree on it without talking to each other. In each epoch the radio listens during a sniff window of $T_s = 700$\,ms and the remaining 300\,ms are left for publishing (\cref{fig:epoch}). Samples captured before the clock is synchronized are marked \texttt{synced = false} and are not used for localization. A planned revision uses an 800/200\,ms split.
 
 \begin{figure}[H]
   \centering
@@ -196,7 +196,7 @@ All four nodes synchronize their clocks with SNTP (\texttt{pool.ntp.org}, \textt
 
 \subsection{Message Format and Chunking}
 
-A phone can send tens of frames per second, and an MQTT message on the ESP32 is limited by its buffer. The publisher therefore splits the samples of one epoch into \emph{chunks} of at most 16 samples and 4096 bytes. Each chunk is a JSON object with the session, node, epoch number, sniff start and end time, chunk index and count, the list of samples and the health counters (queue drops, batch drops, publish failures, free heap). When a node connects it also publishes a \texttt{ready} message. All messages use QoS~0; missing chunks are detected at the gateway from the chunk index and count.
+A phone can send tens of frames per second, and an MQTT message on the ESP32 is limited by its buffer. The publisher therefore splits the samples of one epoch into chunks of at most 16 samples and 4096 bytes. Each chunk is a JSON object with the session, node, epoch number, sniff start and end time, chunk index and count, the list of samples and the health counters (queue drops, batch drops and publish failures). The free heap is not part of the chunk; it is reported on the status page of the node and in its serial log. When a node connects it also publishes a \texttt{ready} message. All messages use QoS~0; missing chunks are detected at the gateway from the chunk index and count.
 
 \subsection{Configuration Without Reflashing}
 
@@ -263,9 +263,9 @@ The collection mode stores data exactly as the nodes captured them, so that ever
 \begin{itemize}
   \item \textbf{One row per frame.} Each frame captured by one node becomes one CSV row with the node's own capture time (UTC, millisecond precision) and its RSSI in that node's column; the other three columns are \texttt{NULL}. No median, mean or smoothing is applied, no missing value is invented, and no row is created when no frame arrived.
   \item \textbf{Runs.} A run is labelled with the cell and a run number, e.g. \texttt{Z1\_run01}; measuring the same cell again in the same session gives \texttt{Z1\_run02}, also after a restart of the gateway. Runs are never merged in the file.
-  \item \textbf{Capture time decides.} A frame is labelled with the run only if its \emph{capture} time lies inside the 30\,s of the run; frames that arrive late are still accepted during a receive wait of 3\,s, which does not extend the measurement.
+  \item \textbf{Capture time decides.} A frame is labelled with the run only if its capture time lies inside the 30\,s of the run; frames that arrive late are still accepted during a receive wait of 3\,s, which does not extend the measurement.
   \item \textbf{Readiness.} A run can only start if all four nodes have sent recent data, are NTP-synchronized and use the selected session.
-  \item \textbf{Status.} A run is \emph{Completed} if it ended normally, all four nodes contributed frames and no interruption (node not ready, new queue or batch drops) was recorded; otherwise it is \emph{Partial}. Partial runs keep all their frames but are excluded from the fingerprint map.
+  \item \textbf{Status.} A run is Completed if it ended normally, all four nodes contributed frames and no interruption (node not ready, new queue or batch drops) was recorded; otherwise it is Partial. Partial runs keep all their frames but are excluded from the fingerprint map.
   \item \textbf{Duplicates.} A chunk received twice (same node, epoch and chunk index) is written once; distinct frames with the same RSSI and time are all kept.
 \end{itemize}
 
@@ -310,7 +310,7 @@ The last column of the file, \texttt{Vector RSSI}, repeats the four values as a 
 
 \subsection{Real-Time Mode: Epoch Reconstruction}
 
-Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one bucket, which is closed when every node has delivered all its chunks or after a timeout of 1.8\,s. For each node the median, mean, minimum, maximum and median absolute deviation of the target's RSSI are computed. Each epoch receives a quality status (\cref{tab:epochstatus}); only \emph{complete} epochs, in which all four nodes heard the target, are localized (``strict 4'' mode), and the counters of every status are reported in \texttt{/health}.
+Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one bucket, which is closed when every node has delivered all its chunks or after a timeout of 1.8\,s. For each node the median, mean, minimum, maximum and median absolute deviation of the target's RSSI are computed. Each epoch receives a quality status (\cref{tab:epochstatus}); only complete epochs, in which all four nodes heard the target, are localized (``strict 4'' mode), and the counters of every status are reported in \texttt{/health}.
 
 \begin{table}[H]
   \centering
@@ -334,6 +334,8 @@ Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one 
 \subsection{Real-Time Mode: Bayes Desk Estimate}
 
 \Cref{fig:rtbranch} shows the real-time localization. The fingerprint map is built offline from the collected runs (\cref{sec:design-bayes}) and loaded by the gateway. For each device, the complete epochs give one RSSI vector $\mathbf{v}_t$ per second; the last 10 vectors are averaged into $\mathbf{r}$, exactly as in the offline pipeline, and \cref{eq:position} gives the weights $w_c$, the position $(\hat{x},\hat{y})$ and the nearest desk. The estimated desk is sent to the dashboard and written to \texttt{localization.csv} with the RSSI vector, so that a live session can be analysed afterwards.
+
+Because the weights $w_c$ form a probability distribution over the desks, they can also be used to rank the desks. In the planned design, the real-time mode sorts the desks by $w_c$ and shows the three desks with the highest weights as the suspicious desks, so that the invigilator can check a short list instead of a single estimate. \pending{Hieu: the top-three list is not implemented yet; the dashboard currently shows one estimated desk.}
 
 \begin{figure}[H]
   \centering
@@ -430,7 +432,7 @@ The dashboard talks to the gateway only through HTTP and WebSocket (\cref{tab:re
 
 \subsection{Storage}
 
-The localization gateway uses plain CSV files instead of a database (\cref{tab:files}): they can be opened in any tool, copied to the analysis scripts and committed with the experiment. Every batch of rows is flushed and synchronized to disk immediately, and the runs file is rewritten through a temporary file and an atomic rename, so that a crash loses at most the batch being written. At start-up the gateway re-reads the files, continues the run numbering and marks runs that were still \emph{Measuring} or \emph{Receiving} as \emph{Partial}.
+The localization gateway uses plain CSV files instead of a database (\cref{tab:files}): they can be opened in any tool, copied to the analysis scripts and committed with the experiment. Every batch of rows is flushed and synchronized to disk immediately, and the runs file is rewritten through a temporary file and an atomic rename, so that a crash loses at most the batch being written. At start-up the gateway re-reads the files, continues the run numbering and marks runs that were still Measuring or Receiving as Partial.
 
 \begin{table}[H]
   \centering

@@ -6,6 +6,8 @@
 \chapter{Conclusion}
 \label{chap:concl}
 
+\textit{This chapter details the conclusion of the first phase.}
+
 \section{Summary}
 
 \begin{itemize}
@@ -13,14 +15,38 @@
   \item \textbf{Hardware.} Four nodes were built and mounted identically on acrylic plates with suction cups, with the antenna in open air.
   \item \textbf{Gateway.} A FastAPI gateway records every original frame of labelled 30\,s runs to CSV with run numbering, status and crash-safe writes, rebuilds strict four-node epochs, estimates the desk in real time with the trained Bayes map and shows everything on a web dashboard.
   \item \textbf{Data.} A 182-cell dataset in a $4.3 \times 4.2$\,m room and raw-frame datasets of 88 runs in two examination rooms (25 desks each, 82 Completed runs) were collected.
-  \item \textbf{Localization.} A Bayes fingerprint (main method) and an MLP classifier (secondary method) were compared on the same data. The Bayes fingerprint, derived from RADAR~\cite{bahl2000radar}, Roos et al.~\cite{roos2002probabilistic} and Horus~\cite{youssef2005horus} with a single parameter $\sigma = 1.5$\,dB chosen from measured statistics, is the best for mapped positions: 0.25\,m in the first room and 0.05--0.35\,m with 93--98\,\% correct desks in the examination rooms. \pending{Quan: MLP classifier result.}
+  \item \textbf{Localization.} A Bayes fingerprint (main method) and an MLP classifier (secondary method) were compared on the same data. The Bayes fingerprint, derived from RADAR~\cite{bahl2000radar}, Roos et al.~\cite{roos2002probabilistic} and Horus~\cite{youssef2005horus} with a single parameter $\sigma = 1.5$\,dB chosen from measured statistics, is the best for mapped positions: 0.25\,m in the first room and 0.05--0.35\,m with 93--98\,\% correct desks in the examination rooms, with the map and the test taken from the same run, which is an upper bound of the accuracy (\cref{sec:eval-protocol}). \pending{Quan: MLP classifier result.} \pending{Add the result with the map and test from different sessions.}
 \end{itemize}
+
+\Cref{tab:requirements} summarizes how far the five requirements of the project assignment were met in this phase.
+
+\begin{table}[H]
+  \centering
+  \caption{Status of the five requirements of the project assignment.}
+  \label{tab:requirements}
+  \small
+  \begin{tabular}{p{0.05\textwidth} p{0.42\textwidth} p{0.13\textwidth} p{0.28\textwidth}}
+    \toprule
+    No. & Requirement & Status & Reason \\
+    \midrule
+    1 & Survey RF detection and indoor localization methods with wireless sensor networks, and propose suitable hardware and algorithms & \pending{status} & \pending{reason} \\
+    2 & Design and build an RF receiver module that detects active electronic devices in the examination room & \pending{status} & \pending{reason} \\
+    3 & Build a localization network of several wireless nodes that collects and processes signal strength data to estimate the device position & \pending{status} & \pending{reason} \\
+    4 & Build a central system that collects the data and shows alerts and suspicious positions to the invigilator in real time & \pending{status} & \pending{reason} \\
+    5 & Experiment in a small simulated examination room, measure the localization accuracy and the rate of correct and false detections, and evaluate the extension to real examination rooms & \pending{status} & \pending{reason} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\pending{Fill in the status (achieved, partly achieved, not achieved) and the reason for each requirement after the results with different sessions are available.}
 
 \section{Limitations}
 
 \begin{itemize}
   \item Fingerprint and learning methods need data measured in each room, and the fingerprint becomes less accurate as the signal drifts over time (one of three late re-measurements moved to the neighbouring desk).
-  \item Only one phone model, acting as a hotspot, was tested, in empty rooms.
+  \item Only one phone model, acting as a hotspot with a known MAC address, was tested, in empty rooms without seated candidates. A real phone of a candidate usually does not act as a hotspot; it sends probe requests or data frames, often with a random MAC address, and sends nothing in airplane mode or with Wi-Fi and Bluetooth switched off.
+  \item Each room was measured in few sessions, with one run per desk in each session. The desks were measured one after another from Z1 to Z25, so a drift of the signal over time cannot be fully separated from the effect of the position.
+  \item The desk positions of the datasets do not match exactly, and two versions of the processing pipeline used different coordinate systems.
   \item The Bayes desk estimate has so far been evaluated offline on the collected CSV; its real-time use in the gateway still has to be tested live. Automatic detection of unknown devices (whitelist and alerts) is not part of the current system.
   \item The first-room grid (15 columns of 0.3\,m) is slightly wider than the 4.3\,m room.
   \item Node ESP04 was reported to receive irregularly during collection; the run statistics (\cref{fig:frames}) do not show it as consistently weaker. \pending{Dat: conclusion of the ESP04 investigation.}

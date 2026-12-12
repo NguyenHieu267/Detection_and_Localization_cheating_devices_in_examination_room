@@ -1,18 +1,37 @@
 % !TeX root = ../main.tex
 % ============================================================
 % CHAPTER 6: PLAN FOR PHASE 2
-% (the former "Future Work" section of the conclusion, unchanged)
 % ============================================================
 
 \chapter{Plan For Phase 2}
 \label{chap:phase2}
 
+\textit{This chapter details the plan for the second phase.}
+
 \section{Plan For Phase 2}
 
+Based on the limitations found in the first phase (\cref{chap:concl}), the Capstone Project focuses on the last two goals of \cref{chap:intro}: accurate localization across rooms and the detection of real unknown devices. The planned work is grouped as follows.
+
+\subsection{Accurate Localization Across Rooms}
+
 \begin{itemize}
-  \item Add the Bayes desk estimate to the real-time mode of the gateway (fingerprint map loaded from the collected CSV) and add automatic detection of unknown devices (whitelist of legitimate sources, alerts), so that every unknown source is localized to a desk automatically.
-  \item Cross-day test: build the map of room 401 from 18 November and test on all 25 desks of 28 November; rebuild or merge maps just before an examination.
-  \item Combine methods: use the Bayes fingerprint for desks and the MLP when no fingerprint matches well.
-  \item Test several phone models, phones as clients rather than hotspots, and an occupied room.
-  \item Add OTA updates, and move to the 800/200\,ms epoch timing.
+  \item \textbf{More sessions and rooms:} Measure several $9 \times 9$\,m examination rooms on different days, with more than one run per desk and in a varied desk order, so that the drift of the signal over time can be separated from the effect of the position.
+  \item \textbf{Cross-session evaluation:} Evaluate every method with the map and the test taken from different sessions (\cref{sec:eval-protocol}), for example a map of room 401 from 18 November tested on all 25 desks of 28 November, and study how to rebuild or merge maps just before an examination.
+  \item \textbf{Node layout:} Study whether additional nodes, for example along the walls, improve the separation of neighbouring desks compared with four nodes at the corners.
+  \item \textbf{Combination of methods:} Use the Bayes fingerprint for desks and the MLP classifier when no fingerprint matches well.
+\end{itemize}
+
+\subsection{Real Unknown-Device Detection}
+
+\begin{itemize}
+  \item \textbf{Unknown devices:} Add automatic detection of unknown devices, with a whitelist of legitimate sources (access points, the invigilators' devices, the nodes), so that every unknown source is localized to a desk automatically.
+  \item \textbf{Real phone behaviour:} Test several phone models, phones as Wi-Fi clients instead of hotspots, probe requests with random MAC addresses, and rooms occupied by candidates.
+  \item \textbf{Real-time alerts:} Add the Bayes desk estimate to the real-time mode of the gateway, with the fingerprint map loaded from the collected CSV files, and show an alert with the top three suspicious desks on the dashboard.
+  \item \textbf{Test in real examinations:} Evaluate the complete system during real examinations to assess its accuracy, its false-alarm rate and its scalability.
+\end{itemize}
+
+\subsection{System Improvements}
+
+\begin{itemize}
+  \item \textbf{Firmware:} Add over-the-air (OTA) updates and move to the 800/200\,ms epoch timing.
 \end{itemize}

@@ -78,6 +78,10 @@
 \renewcommand{\large}{\fontsize{15}{15}\selectfont}
 \renewcommand{\Large}{\fontsize{20}{20}\selectfont}
 
+% Body text 13pt; with \OnehalfSpacing the line spacing is about 1.5
+\renewcommand{\normalsize}{\fontsize{13}{15}\selectfont}
+\normalsize
+
 \OnehalfSpacing
 \raggedbottom
 \renewcommand{\arraystretch}{1.2}

@@ -21,41 +21,62 @@ Trong phần kết luận, liệt kê lại 5 yêu cầu và nói rõ yêu cầu
 
 ## 2. Tài liệu tham khảo 
 - Đọc [file_tham khảo](DACNGD1_Template.pdf) phần References và ghi tài liệu tham khảo theo template đó.
-- Yêu cầu các nguồn trên internet thì phải có link và link truy cập được. Ví dụ như các paper từ IEEE Acess không mở được thì ko được thêm vào.
+- Kiểu trích dẫn theo template: số trong ngoặc vuông [1], [2]; mỗi mục trong danh mục ghi tác giả, tên, nơi đăng, năm, URL và "visited on" cho nguồn web.
+- Các nguồn trên internet phải có link, và link phải truy cập được.
+- Ý nào cần nguồn mà chưa có nguồn, hoặc nguồn đúng nhưng không mở được (ví dụ bài IEEE/Springer bị khóa): **không bỏ ý đó**. Đặt `\pending{reference needed: …}` ngay tại chỗ và ghi vào bảng dưới để sinh viên tìm bản mở rồi gửi lại.
+
+### Tài liệu cần tìm (sinh viên tìm và gửi lại)
+
+| Tài liệu | Dùng ở đâu | Tình trạng |
+|---|---|---|
+| P. Bahl, V. N. Padmanabhan, "RADAR: An In-Building RF-based User Location and Tracking System," IEEE INFOCOM 2000 | Ch.2, fingerprint, công thức D_c | Link hiện tại là IEEE Xplore (bị khóa); cần bản PDF mở |
+| T. Roos et al., "A Probabilistic Approach to WLAN User Location Estimation," Int. J. Wireless Inf. Networks, 2002 | Ch.2, Bayes | Chỉ có DOI Springer (bị khóa); cần bản PDF mở |
+| T. Yu et al., "A Guide of Fingerprint Based Radio Emitter Localization using Multiple Sensors," IEICE Trans. Commun., 2018, arXiv:1804.02124 | Ch.2 Related work (ứng dụng chống gian lận phòng thi) | Chưa thêm vào refs.bib; cần kiểm tra lại |
+| A. Redondi, M. Cesana, 2017 (4 sniffer ở góc phòng) | Ch.2 Related work | Chưa có thông tin đầy đủ (tên bài, nơi đăng, link) |
+| Nguồn cho 5 giải pháp chống gian lận (camera AI, nhận diện khuôn mặt, máy dò, giám sát màn hình, giám sát âm thanh) | Ch.1 Motivation | Chưa có nguồn |
 
 ---
 
 ## 3. Thứ tự nội dung báo cáo (bắt buộc, không đổi thứ tự)
 
-1. **Trang bìa** 
-2. **Lời cam đoan.**
-3. **Lời cảm ơn / Lời ngỏ.**
-4. **Tóm tắt.**
-5. **Mục lục.**
-6. **Danh mục bảng biểu, hình ảnh, chữ viết tắt, …** (nếu có).
-7. **Nội dung** (các chương, xem mục 3).
-8. **Danh mục tài liệu tham khảo.**
-9. **Phụ lục** (nếu có).
+Giữ đúng cấu trúc report hiện tại, không thêm/bớt/đổi thứ tự:
+
+1. Cover page (trang bìa)
+2. Instructor's Signature
+3. Declaration of Authenticity
+4. Acknowledgment
+5. Member Contributions
+6. Abstract
+7. Table of Glossary
+8. Contents
+9. List of Tables
+10. List of Figures
+11. Nội dung, 6 chương: Introduction, Theoretical Background, System Design and Implementation, Experiment and Evaluation, Conclusion, Plan For Phase 2
+12. References
+
+Appendix hiện đang tắt, không bật lại.
 
 ## 4. Quy định trình bày
 
 | Mục | Quy định |
 |---|---|
 | Bảng mã | Unicode |
-| Font | **Times New Roman** (đề ghi "Time News Roman", đó là lỗi chính tả) |
-| Cỡ chữ | 12–13 cho văn bản chính, giữ **một cỡ thống nhất** cho toàn bài (khuyên dùng 13) |
-| Lề | Trái **3,0 cm**, Phải **2,0 cm**, Trên **2,0 cm**, Dưới **2,0 cm** |
+| Font | **Times New Roman**  |
+| Cỡ chữ | **13** cho văn bản chính, thống nhất toàn bài |
+| Giãn dòng | 1.3–1.5 |
+| Thụt đầu dòng | 1 cm; căn đều hai bên |
+| Lề | Trái **3.0 cm**, Phải **2.0 cm**, Trên **2.0 cm**, Dưới **2.0 cm** |
 
-Quy ước thêm (không có trong đề, chỉ là thói quen tốt; sinh viên có quyền đổi):
-- Giãn dòng 1,3–1,5; căn đều hai bên; thụt đầu dòng 1 cm.
-- Tiêu đề chương in hoa, đậm; tiêu đề mục đánh số 1.1, 1.1.1, tối đa 3 cấp.
-- Số thập phân dùng dấu phẩy kiểu Việt Nam (2,5 m; 93 %), thống nhất toàn bài.
-- Thuật ngữ tiếng Anh viết nghiêng ở lần đầu kèm nghĩa tiếng Việt, rồi đưa vào danh mục chữ viết tắt (RSSI, MQTT, MLP, kNN, AP, MAC, CSI, FTM, AoA, ROC, AUC).
-- Trích dẫn theo kiểu IEEE: số trong ngoặc vuông [1], [2] theo thứ tự xuất hiện.
+- Tiêu đề chương viết thường, chỉ hoa chữ cái đầu mỗi từ chính, như template ("Theoretical Background"); tiêu đề mục đánh số 1.1, 1.1.1, tối đa 3 cấp.
+- Số thập phân dùng dấu chấm (2.5 m; 93 %), thống nhất toàn bài.
+- Viết tắt: viết đầy đủ ở lần đầu rồi đặt viết tắt trong ngoặc, ví dụ received signal strength indicator (RSSI); không in nghiêng.
+- Trích dẫn theo template (xem mục 2).
 
 ## 5. Dữ liệu dự án 
 
-Chỉ được dùng các con số dưới đây hoặc con số có trong các file  Con số nào không có ở đây thì hỏi sinh viên.
+Thông tin dưới đây do nhóm cung cấp; các thư mục phân tích gốc không nằm trong repo. Chỉ dùng các con số ở đây, hoặc con số kiểm tra được trong `database/` và `localization/`. Con số nào không có thì hỏi sinh viên.
+
+**Hiện tại không sửa và không thêm số liệu kết quả vào report**, cho tới khi sinh viên cập nhật code và báo lại. Thông tin thiết lập ở 5.1 (vị trí node, độ cao, thiết bị) thì được dùng.
 
 ### 5.1. Phần cứng và thiết lập
 - **4 ESP32** đặt ở **4 góc phòng**, cao **155 cm**. ESP01 góc dưới phải (gần bàn giáo viên/máy tính), ESP02 góc dưới trái (cửa), ESP03 góc trên phải, ESP04 góc trên trái. Bục giảng ở phía dưới.
@@ -77,16 +98,17 @@ Chỉ được dùng các con số dưới đây hoặc con số có trong các 
 2. **Không bịa tài liệu tham khảo.** Chỉ trích dẫn tài liệu hoặc tài liệu AI đã mở được và kiểm tra tiêu đề, tác giả, năm, nơi đăng. Không bịa DOI, số trang, tập/số. Nếu không kiểm tra được thì để \pending{…}.
 3. **Không gán cho tài liệu một kết quả mà nó không nói.** Ví dụ: không viết bài Waddar 2025 "đạt sai số dưới 1 m" vì tóm tắt của họ chỉ ghi phần trăm.
 4. **Không trình bày 93–98 % như độ chính xác thật của hệ thống.** Con số đại diện là kết quả khác ngày (khoảng 30 % đúng bàn, khoảng 70 % đúng hoặc kề, top‑3 chứa bàn thật hoặc kề 88–96 %).
-5. **Không bịa phần đã làm.** Nếu giao diện hiển thị, cảnh báo thời gian thực, hay một buổi đo nào đó chưa có trong tài liệu, hỏi sinh viên hoặc để `[CẦN BỔ SUNG]`; không mô tả như đã làm xong.
-7. **Không chép nguyên văn** đoạn dài từ bài báo. Diễn giải bằng lời mình và trích nguồn.
-8. Phân biệt rõ **đã kiểm chứng** (đo hoặc chạy được) với **suy luận / đề xuất**. Dùng câu như "kết quả cho thấy" cho cái đã đo, "có thể", "đề xuất" cho cái chưa kiểm chứng.
-9. Hình ảnh: chỉ dùng hình có trong thư mục dự án hoặc do sinh viên đưa. Hình vẽ lại sơ đồ khối thì ghi "Nguồn: nhóm thực hiện".
+5. **Không bịa phần đã làm.** Nếu giao diện hiển thị, cảnh báo thời gian thực, hay một buổi đo nào đó chưa có trong tài liệu, hỏi sinh viên hoặc để `\pending{…}`; không mô tả như đã làm xong.
+6. **Không chép nguyên văn** đoạn dài từ bài báo. Diễn giải bằng lời mình và trích nguồn.
+7. Phân biệt rõ **đã kiểm chứng** (đo hoặc chạy được) với **suy luận / đề xuất**. Dùng câu như "kết quả cho thấy" cho cái đã đo, "có thể", "đề xuất" cho cái chưa kiểm chứng.
+8. Hình ảnh: chỉ dùng hình có trong thư mục dự án hoặc do sinh viên đưa. Hình vẽ lại sơ đồ khối thì ghi "Nguồn: nhóm thực hiện".
 
 ---
 
 ## 7. Quy trình làm việc cho AI
-- Đọc kĩ file này và viết từng chương một. Chỗ nào ko rõ ko biết thì ghi là \pending{…}
-4. Trước khi giao, tự kiểm tra: đủ 9 phần theo thứ tự ở mục 2; đủ 5 yêu cầu; mọi con số có nguồn; mọi trích dẫn có trong danh mục tài liệu tham khảo và ngược lại.
+1. Đọc kĩ file này và viết từng chương một. Chỗ nào không rõ, không biết thì ghi `\pending{…}`.
+2. Sửa xong mỗi chương: build lại, rồi liệt kê các `\pending` còn lại của chương đó **trong câu trả lời** (không ghi vào report).
+3. Trước khi giao, tự kiểm tra: đủ các phần theo thứ tự ở mục 3; đủ 5 yêu cầu; mọi con số có nguồn; mọi trích dẫn có trong danh mục tài liệu tham khảo và ngược lại.
 
 
 # Quy tắc viết 
@@ -98,11 +120,12 @@ Báo cáo viết bằng **tiếng Anh học thuật** (academic/technical Englis
 ví dụ hãy dùng
 + "Three problems have to be solved together:" thay vì "The system must address three interrelated problems:"
 + "Unauthorized electronic devices" thay vì "The use of unauthorized electronic devices"
+- Trang trọng vừa phải, câu đơn giản, dễ đọc. Tránh từ "nặng" như interrelated, substantially, genuinely, ultimately, thereby, constitute.
 - Tham khảo văn phong từ [file_tham khảo](DACNGD1_Template.pdf)
 - Mỗi bảng và hình phải được nhắc tới và giải thích trong văn bản.
 - Giọng khách quan, trung tính. Ưu tiên câu bị động hoặc chủ ngữ là hệ thống/phương pháp ("The system is designed to…", "This approach assumes…"). Chỉ dùng "we" cho việc nhóm đã làm ("we collected…"), và dùng tiết kiệm. Không dùng "you", "I", "our team" lặp lại.
 - Không dùng từ thân mật hoặc mơ hồ:
-- Không được dùng \emph{} bừa bãi trong phần nội dung, chỗ nào bắt buộc xài thì phải nói để tui duyệt.
+- Không được dùng \emph{} bừa bãi trong phần nội dung. Hiện chỉ được dùng cho tên hai giai đoạn (*Computer Engineering Project*, *Capstone Project*), như template. Chỗ khác bắt buộc xài thì phải nói để sinh viên duyệt.
 
   | Tránh | Dùng |
   |---|---|
@@ -140,7 +163,8 @@ ví dụ hãy dùng
 ## 4. Kỹ thuật LaTeX
 
 - Build bằng MiKTeX pdfLaTeX (không dùng XeLaTeX): pdfLaTeX → BibTeX → pdfLaTeX ×2.
-- Không đổi font, lề, layout trong `hcmut-thesis.cls` nếu không được yêu cầu.
+- Không đổi font, lề, layout trong `hcmut-thesis.cls` nếu không được yêu cầu. Ngoại lệ đã được duyệt: cỡ chữ 13, giãn dòng 1.3–1.5, thụt đầu dòng 1 cm.
 - Chỗ thiếu số liệu, hình hoặc nguồn: `\pending{…}` (hiện chữ đỏ `[TODO: …]`), mô tả rõ cần gì.
-- Đơn vị: `9 \times 9\,m`, `2.4\,GHz`, `1.5\,dBm`; số thập phân dùng dấu chấm.
+- Đơn vị: `9 \times 9\,m`, `2.4\,GHz`; số thập phân dùng dấu chấm.
+- RSSI (mức công suất thu) dùng **dBm**, ví dụ `-70\,dBm`. Độ suy hao, độ lệch chuẩn σ và độ chênh lệch giữa hai giá trị RSSI dùng **dB**, ví dụ `\sigma = 1.5\,dB`.
 - Tên hai giai đoạn: *Computer Engineering Project* (giai đoạn 1) và *Capstone Project* (giai đoạn 2).
