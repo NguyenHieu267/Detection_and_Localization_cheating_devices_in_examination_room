@@ -71,7 +71,7 @@
 
 \subsection{Sniffer Node}
 
-Each node is a NodeMCU-ESP32 board (ESP32-S module, \pending{board dimensions in mm}) with a 2.4\,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
+Each node is a NodeMCU-ESP32 board (ESP32-S module, $48 \times 24\,\text{mm}$, or $54\,\text{mm}$ in length including the antenna) with a 2.4,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
 
 \begin{figure}[H]
   \centering
@@ -115,7 +115,7 @@ Taping the boards to the wall is not repeatable and lets the board tilt. Three m
   \end{tabular}
 \end{table}
 
-Option~2 was chosen: an acrylic plate (\pending{plate thickness and size in mm}) with the board in the centre, the antenna above the top edge, away from metal (\pending{minimum distance to metal in mm}) and at a fixed distance from the wall (\pending{distance to the wall in mm}), identical at all four nodes.
+Option~2 was chosen: an acrylic plate ($87 \times 61\,\text{mm}$) with the board mounted in the centre and the antenna extending above the top edge, keeping it clear of surrounding metallic objects and at a fixed $5\,\text{mm}$ clearance from the wall, identical at all four nodes.
 
 \section{Firmware Design}
 \label{sec:design-fw}
