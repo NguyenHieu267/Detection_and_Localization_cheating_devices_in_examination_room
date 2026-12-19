@@ -12,9 +12,9 @@
 \section{Dataset}
 \label{sec:eval-env}
 
-The experiments were carried out in two examination rooms of building C4, 401 and 302, each with 25 two-seat desks (\cref{fig:rooms}). The rooms were described with the room model of \cref{sec:design-room}, a $9 \times 9$\,m grid with the desk layouts of \cref{fig:layouts}. In all runs the target was an Oppo A58 smartphone acting as a 2.4\,GHz Wi-Fi hotspot, placed at the centre of the desk for 30\,s, while the four nodes were mounted at a height of 1.55\,m. The rooms were empty, and the desks were measured one after another from Z1 to Z25.
+The experiments were carried out in two examination rooms of building C4, 401 and 302, each with 25 two-seat desks (\cref{fig:rooms}). The rooms were described with the room model of \cref{sec:design-room}, a $9 \times 9$\,m grid with the desk layouts of \cref{fig:layouts}. In all runs the target was an Oppo A58 smartphone acting as a 2.4\,GHz Wi-Fi hotspot, placed at the centre of the desk for 30\,s, while the four nodes were mounted at a height of 1.55\,m. The rooms were empty, and the desks were measured one after another from Z1 to Z25. Absolute RSSI values are given in dBm, and differences between two RSSI values in dB.
 
-\Cref{tab:datasets} summarizes the three datasets. A desk was measured again only when its first run was interrupted, so most desks have one run per session. Six runs were Partial because the gateway or a node was interrupted, and run \texttt{Z18\_run01} of room 401 on 28 November was excluded because a node was disconnected during the run. Every dataset then contains 27 runs, which give 81 windows of 10\,s (three per run) and cover all 25 desks.
+\Cref{tab:datasets} summarizes the three datasets. A desk was measured again only when its first run was interrupted or could not be used, so most desks have one run per session. Six runs were Partial because the gateway or a node was interrupted, and run \texttt{Z18\_run01} of room 401 on 28 November was excluded because a node was disconnected during the run. Every dataset then contains 27 runs, which give 81 windows of 10\,s (three per run) and cover all 25 desks.
 
 \begin{table}[H]
   \centering
@@ -31,6 +31,29 @@ The experiments were carried out in two examination rooms of building C4, 401 an
     \bottomrule
   \end{tabular}
 \end{table}
+
+\subsection{Target Device, Network and Radio Channel}
+\label{sec:eval-target}
+
+\paragraph{Why a hotspot was used as the target.} In all three datasets the target was an Oppo A58 smartphone with its 2.4\,GHz Wi-Fi hotspot switched on. This choice was made for three reasons:
+\begin{itemize}
+  \item \textbf{Known identity:} the hotspot always transmits with the same MAC address (its BSSID), so the nodes can keep only the frames of the target and every recorded frame certainly comes from the phone on the measured desk. A phone used as a client changes its MAC address (MAC randomization), so its frames could not be attributed reliably in this first phase.
+  \item \textbf{Steady stream of frames:} the firmware keeps both the management frames and the data frames whose transmitter address is the target (\cref{sec:impl-publisher}), so the nodes record the beacons of the hotspot, which are sent about every 102.4\,ms, as well as the data frames to its clients. As a result every node received 4--42 frames of the phone per second (\cref{sec:eval-frames}). This is enough for a median per second and for 10\,s windows; a phone that only sends occasional probe requests would give a few frames per minute.
+  \item \textbf{Simple set-up:} the same hotspot also served as the network of the experiment (below), so no separate access point had to be installed in the examination room.
+\end{itemize}
+
+\paragraph{Network between the nodes and the laptop.} In rooms 401 and 302 the Oppo A58 was therefore both the target and the access point: the nodes need a Wi-Fi network to send their MQTT messages, so the four nodes and the laptop joined the hotspot of the phone, the laptop ran the Mosquitto broker and the gateway, and the MQTT messages of the nodes travelled through the phone to the laptop. The laptop (an Acer Nitro~5) stayed on the lecturer's desk at the front of the room, near ESP01, during the whole session, while the phone was moved from desk to desk. Because the nodes and the laptop are clients of the phone, part of the frames that the nodes measure are the phone's own frames to them; the frame rate of the target therefore also depends on this traffic. In the live demonstration an iPhone hotspot was used as the network instead (the node log in \cref{sec:impl-publisher} was taken in that set-up and shows its address range 172.20.10.0/28 and channel~6).
+
+\paragraph{One radio channel.} An ESP32 that is connected to an access point keeps its radio on the channel of that access point, and promiscuous mode only reports frames on that channel. All four nodes therefore listened only on the channel of the hotspot. No channel was fixed on the phone: the hotspot chooses its 2.4\,GHz channel automatically when it is switched on, and the channel used in each session of this chapter was not recorded; the logged start-up of \cref{sec:impl-publisher} shows channel~6. Because the nodes are connected to the hotspot, they always followed its channel, so all frames of the target were received whatever channel was chosen. The channel may however have differed between sessions, and since multipath depends on the frequency, this is one more possible cause of the change of the fingerprints between days (\cref{sec:eval-why}). A device transmitting on another 2.4\,GHz channel or on 5\,GHz would not be seen at all; fixing and logging the channel is planned for the next measurements.
+
+\paragraph{Difference from a candidate's phone and effect on the results.} A candidate's phone is normally not a hotspot but a client of a network or a phone using mobile data. It sends far fewer frames when it is idle, it usually uses a random MAC address that changes over time (MAC randomization), and it may transmit on any 2.4\,GHz channel or on 5\,GHz, while the nodes listen on one channel only. It also lies in a pocket, a bag or under the desk instead of flat on the desk centre. Fewer frames make the vector $\mathbf{r}$ noisier, another phone or placement shifts the RSSI that the fingerprints compare, and a frame on another channel is not received at all. The results of this chapter are therefore an upper bound for a cooperative target: they show what the fingerprint method can do when the data are clean, not the accuracy on a real hidden phone. Handling random MAC addresses and channels other than that of the hotspot is part of the plan for the second phase (\cref{chap:phase2}).
+
+\subsection{Positions and Order of Measurement}
+\label{sec:eval-order}
+
+Each dataset has one run per desk position Z1--Z25, where a position is one two-seat desk with the phone at its centre (\cref{sec:design-room}, \cref{fig:layouts}). In every session the desks were measured in the fixed order Z1, Z2, \ldots, Z25, which follows the snake numbering from the desk next to ESP01 to the opposite corner. One run took about 54\,s including moving the phone, so a session lasted 25--35 minutes, and in every session desk Z1 was measured again at the end.
+
+This order mixes time and position. Desks with close numbers were measured a minute apart, while Z1 and Z25, which are at opposite corners, were measured about half an hour apart. Any slow change of the radio environment during the session, such as the drop of about 6\,dB at ESP03 seen at desk Z1 of room 302 after 24 minutes (\cref{fig:drift}), is therefore added to the fingerprints in the same order as the positions. Part of the difference between two distant desks may come from the time at which they were measured, and the same-run test, whose map and test windows come from the same minute, does not see this effect at all. The cross-day test compares the same desk measured at a different time of day, so it includes both effects. With the present data the two cannot be separated; measuring the desks in a random order, repeating a reference desk every few runs and measuring every desk twice would allow it.
 
 \section{Evaluation Metrics}
 \label{sec:eval-metrics}
@@ -279,8 +302,8 @@ Four limits of the evaluation must be stated:
 
 \begin{itemize}
   \item \textbf{Small datasets:} There are only two days in room 401 and one day in room 302, with mostly one run per desk. The cross-day result is based on 81 windows in each direction.
-  \item \textbf{Order of measurement:} The desks were measured one after another from Z1 to Z25, so a drift of the signal over time cannot be separated from the effect of the position.
-  \item \textbf{Known target in an empty room:} One phone model acting as a hotspot with a known MAC address was used, and no candidates were present. A real phone of a candidate usually sends probe requests or data frames with a random MAC address, and people in the room change the RSSI.
+  \item \textbf{Order of measurement:} The desks were measured one after another from Z1 to Z25 in 25--35 minutes, so a drift of the signal over time cannot be separated from the effect of the position (\cref{sec:eval-order}).
+  \item \textbf{Known target in an empty room:} One phone model acting as a hotspot with a known MAC address was used, on a single channel, and no candidates were present (\cref{sec:eval-target}). A real phone of a candidate usually sends probe requests or data frames with a random MAC address, and people in the room change the RSSI.
   \item \textbf{No detection rate:} Since the target is configured in advance, the rate of correct and false detections of unknown devices could not be measured in this phase.
 \end{itemize}
 

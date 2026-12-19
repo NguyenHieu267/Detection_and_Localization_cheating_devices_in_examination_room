@@ -181,11 +181,28 @@ ax.legend(fontsize=8)
 save(fig, "theory", "posterior_example.pdf")
 
 # ---------- System design: desk layout of the rooms ----------
-fig, axes = plt.subplots(1, 2, figsize=(7.2, 4.0))
+# Each desk Zk is a two-seat desk; the phone was placed at the desk centre (marker).
+# The gaps between neighbouring desk centres are written along the top and the right edge.
+fig, axes = plt.subplots(1, 2, figsize=(7.6, 4.5))
 for ax, key, title in zip(axes, ["302", "401_2"], ["Room 302-C4", "Room 401-C4"]):
     room(ax, key)
-    ax.set_title(title, fontsize=10)
+    ax.set_title(title, fontsize=10, pad=4)
+    ax.set_ylim(SIZE + 0.8, -1.5)
+    r = GROUNDTRUTH["rooms"][key]
+    pos = desk_positions(r)
+    for zone, (x, y) in pos.items():
+        ax.add_patch(Rectangle((x - 0.06, y + 0.08), 0.12, 0.19, fc=SERIES[1], ec=INK, lw=0.4, zorder=5))
+    xs = sorted({round(x, 2) for x, _ in pos.values()})
+    ys = sorted({round(y, 2) for _, y in pos.values()})
+    for a, b in zip(xs, xs[1:]):
+        ax.annotate("", (a, -1.0), (b, -1.0), arrowprops=dict(arrowstyle="<->", color=MUTE, lw=0.7), annotation_clip=False)
+        ax.text((a + b) / 2, -1.12, f"{b - a:.1f}", ha="center", va="bottom", fontsize=6.5, color=INK)
+    for a, b in zip(ys, ys[1:]):
+        ax.annotate("", (SIZE + 0.45, a), (SIZE + 0.45, b), arrowprops=dict(arrowstyle="<->", color=MUTE, lw=0.7), annotation_clip=False)
+        ax.text(SIZE + 0.55, (a + b) / 2, f"{b - a:.1f}", ha="left", va="center", fontsize=6.5, color=INK)
 axes[1].set_ylabel("")
+fig.text(0.5, -0.02, "Orange mark: phone position at the centre of the desk.   Arrows: distance between neighbouring desk centres (m).",
+         ha="center", fontsize=7.5, color=INK)
 save(fig, "sys-design", "layout_rooms.pdf")
 
 # ---------- Evaluation: frames per second per node ----------
