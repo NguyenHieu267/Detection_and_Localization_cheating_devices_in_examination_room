@@ -1,42 +1,827 @@
+
 % !TeX root = ../main.tex
 % ============================================================
 % CHAPTER 6: PLAN FOR PHASE 2
 % ============================================================
 
-\chapter{Plan For Phase 2}
+\chapter{Plan for Phase 2}
 \label{chap:phase2}
 
-\textit{This chapter details the plan for the second phase.}
+The \emph{Computer Engineering Project} established the
+hardware, data acquisition, gateway, and localization
+pipeline. The experimental results, however, identified
+several limitations in cross-day localization, device
+diversity, and the detection of unknown devices.
+In particular, the accuracy decreases when a fingerprint
+map is used on a different day, and the automatic
+detection of unknown devices has not yet been implemented.
 
-\section{Plan For Phase 2}
+Based on these limitations (Chapter~5), the
+\emph{Capstone Project} will focus on the last two goals
+defined in Chapter~1: accurate localization across
+examination rooms and the detection of real unknown
+electronic devices. The existing real-time localization
+mode will also be evaluated under live conditions to
+verify its accuracy when connected to the physical
+sensor nodes.
 
-Based on the limitations found in the first phase (\cref{chap:concl}), the Capstone Project will focus on the last two goals of \cref{chap:intro}: accurate localization across rooms and the detection of real unknown devices. For each item below, the current state is stated first, followed by the planned solution and the way it will be verified.
+The plan is divided into six parts: performance targets
+and improvement priorities, data collection and
+localization tests, unknown-device detection, system
+improvements, examination-room evaluation, and the
+project schedule.
 
-\subsection{Accurate Localization Across Rooms}
+
+% ============================================================
+% 6.1 PERFORMANCE TARGETS AND IMPROVEMENT PRIORITIES
+% ============================================================
+
+\section{Performance Targets and Improvement Priorities}
+
+The main localization objective is to improve the
+accuracy when the fingerprint map and the test
+measurements are collected on different days. In the
+Phase 1 cross-day evaluation of room 401, the Bayes
+fingerprint achieved a top-1 rate of 27--28\,\% and
+a top-3 rate of 47--48\,\%. These results will be used
+as the baseline for evaluating localization improvements
+in the second phase.
+
+Unknown-device detection and false alerts were not
+evaluated in the first phase because the nodes followed
+one device whose MAC address was configured in advance.
+Automatic identification of sources outside a whitelist
+has not yet been implemented. Therefore, these functions
+will be evaluated through controlled test scenarios
+rather than fixed detection-rate targets.
+
+The Bayes fingerprint has already been integrated into
+the real-time gateway mode, which estimates the desk
+from one-second epochs and sends the results to the
+dashboard. However, its accuracy during live operation
+has not been measured. The previous live test verified
+the operation of the complete data flow but used a
+fingerprint map from another room. A further test with
+a room-specific fingerprint map is therefore required.
+
+Table~\ref{tab:phase2-kpi} summarizes the reference
+results from the first phase and the evaluation objectives
+for the second phase.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Phase 1 reference results and Phase 2 evaluation objectives.}
+	\label{tab:phase2-kpi}
+	\begin{tabular}{p{0.24\textwidth} p{0.22\textwidth} p{0.40\textwidth}}
+		\hline
+		\textbf{Evaluation metric}
+		&
+		\textbf{Phase 1 reference}
+		&
+		\textbf{Phase 2 objective}
+		\\
+		\hline
+		
+		Cross-day top-1 localization rate
+		&
+		27--28\,\%
+		&
+		Improve over the Phase 1 baseline.
+		\\
+		
+		Cross-day top-3 localization rate
+		&
+		47--48\,\%
+		&
+		Improve over the Phase 1 baseline.
+		\\
+		
+		Unknown-device identification
+		&
+		Not implemented
+		&
+		Verify the identification of sources outside the whitelist.
+		\\
+		
+		False-alert behaviour
+		&
+		Not evaluated
+		&
+		Examine false alerts from legitimate sources in controlled scenarios.
+		\\
+		
+		Live localization accuracy
+		&
+		One-second offline evaluation completed; live accuracy not measured.
+		&
+		Evaluate live localization using a fingerprint map of the same room.
+		\\
+		
+		\hline
+	\end{tabular}
+\end{table}
+
+As shown in Table~\ref{tab:phase2-kpi}, localization
+accuracy and unknown-device detection require different
+evaluation approaches. The top-1 rate measures the
+proportion of test windows in which the correct desk
+is ranked first. The top-3 rate measures the proportion
+in which the correct desk appears among the three
+highest-ranked desks.
+
+No fixed numerical target is assigned to the top-1 and
+top-3 rates at the planning stage. The main objective
+is to improve both results over the Phase 1 baseline
+using independent test data collected on different days.
+Similarly, unknown-device identification and false-alert
+behaviour will be examined through controlled scenarios.
+The observed detections, missed sources, and incorrect
+alerts will be documented without claiming general
+detection or false-positive rates from a limited number
+of tests.
+
+The improvements will follow four priorities:
+
+\begin{enumerate}
+	
+	\item \textbf{Data diversity and differential RSSI:}
+	More measurement conditions will be collected.
+	Node-relative RSSI values will be evaluated to
+	examine whether they reduce the effect of common
+	changes in phone transmit power between sessions.
+	
+	\item \textbf{Node layout:}
+	Layouts with six to eight nodes will be compared
+	with the current four-corner layout, subject to
+	hardware availability. The purpose is to determine
+	whether additional nodes improve the separation
+	between neighbouring desks.
+	
+	\item \textbf{Reference-map updating:}
+	A limited number of reference measurements
+	collected shortly before an examination will
+	be used to update the fingerprint map. This
+	approach will be evaluated to determine whether
+	it reduces the effect of day-to-day signal changes.
+	
+	\item \textbf{Localization method improvements:}
+	Horus-based RSSI statistics and the combination
+	of the Bayes fingerprint with a learning-based
+	classifier will be re-evaluated using the expanded
+	datasets. These methods will be compared under
+	the same test conditions.
+	
+\end{enumerate}
+
+The existing one-second update interval will be
+maintained in the real-time mode. The main objective
+is to improve localization accuracy and verify that
+the selected method produces correct estimates during
+live operation, rather than to reduce the update
+interval or optimize display delay.
+
+
+% ============================================================
+% 6.2 DATA COLLECTION AND LOCALIZATION TEST SCENARIOS
+% ============================================================
+
+\section{Data Collection and Localization Test Scenarios}
+
+The first phase produced three examination-room
+datasets from two rooms. Each dataset contains
+81 windows of 10\,s, obtained from 27 usable
+measurement runs. Most desks were measured only
+once in each session, which provides limited
+repeated measurements for evaluating changes
+across days and environmental conditions.
+
+The measurements were collected in empty rooms
+using one Oppo A58 smartphone as a Wi-Fi hotspot.
+The phone was placed at the centre of each desk.
+Figure~4.7 shows that the RSSI fingerprint of the
+same desk in room 401 changed by 6.5\,dBm (BmRMS)
+between two days, while the difference between
+neighbouring desks was approximately 7.6\,dBm.
+These values indicate that day-to-day signal changes
+may affect the distinction between neighbouring
+desks.
+
+The following measurement scenarios will be used
+to examine this problem.
 
 \begin{itemize}
-  \item \textbf{Adding more datasets:} The first phase produced only three datasets in two rooms, with mostly one 30\,s run per desk, that is, 81 windows of 10\,s per dataset. This amount of data is small for building a reliable fingerprint map and is too small for training the learning-based methods, which were not better than the Bayes fingerprint. More datasets will therefore be collected: several $9 \times 9$\,m examination rooms will be measured, each room in at least three sessions on different days, with at least two runs per desk and with the desks measured in a random order instead of from Z1 to Z25. The random order will separate the drift of the signal over time from the effect of the position (\cref{fig:drift}). The new datasets will be processed by the same scripts, and the cross-day top-1 and top-3 rates of every room will be compared with the current 27--28\,\% and 47--48\,\%.
-  \item \textbf{Data diversity:} All data of the first phase were measured in empty rooms, with one phone acting as a hotspot and placed on the desk. Between two days the fingerprint of the same desk changed by 6.5\,dB (RMS), almost as much as the 7.6\,dB between neighbouring desks, so the map of one day describes another day poorly. The data will be made more diverse: measurements will be taken at different times of the day, with doors and windows open and closed, with people seated in the room, with the phone in a pocket, in a bag and on the desk, and with several phone models. On these data, two methods that may reduce the day-to-day change will be tested: updating the map with a few reference runs measured just before an examination, and using the differences of RSSI between the nodes instead of absolute values, which removes a common offset of the transmit power of the phone.
-  \item \textbf{Node layout:} With four nodes at the corners, only 16--19 of the 25 desks of a dataset receive the strongest signal at the nearest node, and neighbouring desks have similar fingerprints. Layouts with six to eight nodes, with the additional nodes along the walls, will be measured and compared with the four-corner layout on the same splits, to determine whether more nodes separate neighbouring desks better.
-  \item \textbf{Live test of the real-time mode:} The real-time mode has been tried live only once, at five desks and with the map of another room. It will be tested at all desks of a room with a map measured in the same room; the results written to \texttt{localization.csv} will be compared with the offline one-second results of the same map (\cref{tab:smoothing}), and the delay between a frame and its display on the dashboard will be measured.
+	
+	\item \textbf{Repeated measurements and randomized order:}
+	Several examination rooms with dimensions close
+	to $9 \times 9\,\text{m}$ will be measured. Each
+	room will be measured in at least three sessions
+	on different days, with at least two 30\,s runs
+	per desk in each session. The order of desk
+	measurements will be randomized in every session
+	instead of following a fixed sequence from Z1
+	to Z25. This approach will help separate signal
+	changes over time from differences caused by
+	device position.
+	
+	\item \textbf{Environmental and device diversity:}
+	Measurements will be collected at different times
+	of the day, with doors and windows both open and
+	closed, and in empty and occupied rooms. Phones
+	will be measured on desks, in pockets, and in bags.
+	Several phone models will be included to examine
+	differences between transmitters and phone
+	placement. The same data processing and
+	fingerprint-generation procedures will be applied
+	to maintain a consistent comparison.
+	
+	\item \textbf{Differential RSSI and reference-map updating:}
+	Two approaches will be evaluated to reduce
+	day-to-day changes. The first approach uses
+	differences between the RSSI values of the
+	available nodes instead of their absolute values.
+	For an epoch $t$, the relative RSSI of node $i$
+	is calculated as
+	
+	\[
+	r_{i,t}^{\mathrm{rel}}
+	=
+	r_{i,t}
+	-
+	\frac{1}{M_t}
+	\sum_{j \in A_t} r_{j,t},
+	\]
+	
+	where $A_t$ is the set of nodes that receive
+	the target device in epoch $t$, and $M_t$ is
+	the number of available nodes. This approach
+	may reduce a common RSSI offset caused by
+	changes in phone transmit power. The second
+	approach updates the fingerprint map using a
+	limited number of reference runs measured
+	shortly before an examination. Both approaches
+	will be compared with the original fingerprint
+	map using the same test data.
+	
+	\item \textbf{Node layout comparison:}
+	The current system uses four nodes installed at
+	the room corners. In the evaluated datasets,
+	only 16--19 of the 25 desks have the nearest
+	node receiving the strongest signal. Additional
+	layouts with six to eight nodes will be examined,
+	with the additional nodes placed along the walls.
+	The layouts will be compared using the same
+	reference positions and test conditions to
+	determine whether additional nodes improve
+	the separation between neighbouring desks.
+	This comparison will be conducted when the
+	required hardware is available.
+	
+	\item \textbf{Live localization evaluation:}
+	The Bayes fingerprint has already been integrated
+	into the real-time gateway mode. In the first
+	phase, the gateway was tested with one-second
+	RSSI vectors in offline evaluation. The results
+	were close to those obtained with 10\,s windows
+	(Table~4.7). However, the live test was conducted
+	at only five desks in room 303 using the
+	fingerprint map of room 302. The test verified
+	the complete data flow but did not provide a
+	valid measurement of live localization accuracy.
+	
+	In the second phase, live tests will be conducted
+	at all desks of a selected examination room using
+	a fingerprint map collected in the same room
+	during an earlier session. The phone will be
+	placed at known desk positions, and the
+	estimates recorded in \texttt{localization.csv}
+	will be compared with the corresponding ground
+	truth. The top-1 rate, top-3 rate, and position
+	error will be examined. The online estimates
+	will also be compared with the offline results
+	obtained from the same one-second observations
+	to verify the real-time processing pipeline.
+	
 \end{itemize}
 
-\subsection{Real Unknown-Device Detection}
+The expanded datasets will also support the evaluation
+of localization methods that require repeated
+measurements. In particular, the standard deviation
+of RSSI at each node and reference location will be
+calculated for a probabilistic method based on Horus
+\cite{youssef2005horus}. The Bayes fingerprint and
+learning-based classifier combination will also be
+re-evaluated on the expanded datasets. In this
+approach, the Bayes fingerprint will remain the
+primary method for known desks, while the learning-based
+classifier may be used when the fingerprint does not
+provide a reliable match. The decision threshold for
+this combination will be examined through
+experimental evaluation.
+
+
+% ============================================================
+% 6.3 UNKNOWN-DEVICE DETECTION
+% ============================================================
+
+\section{Unknown-Device Detection}
+
+The current system follows one target device whose
+MAC address is configured in advance. The second
+phase will extend the system to monitor multiple
+transmitters and identify sources that are not included
+in a predefined whitelist. These sources will be
+treated as candidate unknown devices and will be
+localized when sufficient RSSI observations are
+available.
 
 \begin{itemize}
-  \item \textbf{Unknown devices:} The nodes currently follow one device whose MAC address is configured in advance. A whitelist of legitimate sources (access points, the invigilators' devices and the nodes) will be added, and every other source that is heard by at least three nodes during several consecutive epochs will be treated as an unknown device and localized automatically.
-  \item \textbf{Random MAC addresses:} A phone that is not connected to a network sends probe requests, often with a random MAC address that changes over time, so one device can appear as several sources. Methods that group these frames into one device, for example by the content of the probe requests and by the timing and RSSI of the frames, will be studied.
-  \item \textbf{Real phone behaviour:} Several phone models will be tested as Wi-Fi clients, with the screen on and off and in normal use, to measure how many frames they send per second and whether this is enough for a per-second estimate.
-  \item \textbf{Detection rate:} The rate of correct and false detections, which could not be measured in the first phase, will be measured with scenarios in which a known number of devices is present in the room among legitimate transmitters.
-  \item \textbf{Real-time alerts:} The dashboard will show an alert with the top three suspicious desks when an unknown device is detected, so that the invigilator can check these desks.
-  \item \textbf{Test in real examinations:} The complete system will be evaluated during real examinations to assess its accuracy, its rate of correct and false detections, and its scalability.
+	
+	\item \textbf{Whitelist of legitimate sources:}
+	A whitelist will be maintained for legitimate
+	transmitters in the examination room, including
+	access points, invigilators' devices, and sensor
+	nodes. Sources that are not included in this list
+	will be treated as candidate unknown devices.
+	A candidate source will be passed to the
+	localization module when it is received by at
+	least three nodes during several consecutive
+	epochs. This condition will help reduce detections
+	caused by isolated frames or temporary signal
+	reception. The final observation conditions
+	will be selected during implementation.
+	
+	\item \textbf{Randomized MAC address handling:}
+	A phone that is not connected to a Wi-Fi network
+	may transmit probe requests using a randomized
+	MAC address. The address may change over time,
+	causing one physical device to appear as several
+	different sources. Methods for grouping related
+	frames will therefore be studied. Candidate
+	features include the information elements of
+	probe requests, frame transmission timing, and
+	RSSI patterns across nodes. The grouping results
+	will be examined to determine whether frames
+	from the same device can be associated without
+	incorrectly combining different devices. The
+	system will not assume that every randomized
+	address can be linked to a permanent device
+	identity.
+	
+	\item \textbf{Multi-channel monitoring:}
+	The feasibility of coordinated channel monitoring
+	will be examined. The nodes currently use their
+	Wi-Fi interfaces to communicate with the access
+	point and MQTT broker. Changing channels may
+	interrupt this connection and affect the delivery
+	of observations. Therefore, a shared channel
+	schedule will only be considered if the nodes
+	can maintain communication and synchronized
+	observations during the tests. Packet reception
+	and data continuity will be examined before
+	this approach is included in the final system.
+	
+	\item \textbf{Real phone behaviour:}
+	Several Android and iOS phone models will be
+	tested as Wi-Fi clients rather than only as
+	hotspots. Measurements will include normal
+	usage conditions with the screen on and off.
+	The number of received frames per second and
+	the intervals between transmissions will be
+	recorded. These observations will be used to
+	determine whether normal phone traffic provides
+	enough information for localization using the
+	current one-second epoch.
+	
+	\item \textbf{Functional verification:}
+	Controlled test scenarios will be prepared with
+	known legitimate and unknown transmitters in
+	the examination room. The tests will verify
+	whether sources outside the whitelist are
+	identified as candidate unknown devices and
+	whether legitimate sources registered in the
+	whitelist are handled correctly. The observed
+	detections, missed sources, and incorrect alerts
+	will be documented for each scenario. The
+	evaluation will focus on functional behaviour
+	rather than claiming general detection and
+	false-positive rates from a limited test set.
+	
+	\item \textbf{Real-time alerts:}
+	The dashboard will provide an alert when a
+	candidate unknown device is detected. The
+	three desks with the highest localization
+	probabilities will be presented to help the
+	invigilator decide where to inspect. The
+	localization result will be treated as an
+	indication for further inspection rather than
+	direct evidence of unauthorized activity.
+	
 \end{itemize}
 
-\subsection{System Improvements}
+
+% ============================================================
+% 6.4 SYSTEM, HARDWARE, AND COST IMPROVEMENTS
+% ============================================================
+
+
+\section{System, Power, and Firmware Improvements}
+
+Several improvements will be made to the sensor nodes
+to support more flexible installation and reliable
+operation. These improvements focus on an additional
+battery power supply, firmware maintenance, and the
+timing of the data acquisition process.
 
 \begin{itemize}
-  \item \textbf{Node health monitoring:} In the first phase the frame rate of one node varied more than that of the others, and its cause could not be determined. The nodes will publish a diagnostic message every few seconds (free heap, drop counters, RSSI of the access point and number of frames received), and the dashboard will show the frame rate of every node over time. An early warning will be shown when the frame rate of a node falls clearly below that of the other nodes, before the node stops completely, so that the problem can be traced to the firmware, the board or its position.
-  \item \textbf{Firmware updates:} Over-the-air (OTA) updates will be added, so that the nodes do not need to be removed from the wall to install a new firmware.
-  \item \textbf{Epoch timing:} An 800/200\,ms split of the epoch between sniffing and publishing will be tested, to capture more frames per epoch without losing chunks.
-  \item \textbf{Localization methods:} When more runs per desk are available, a standard deviation per node and per desk, as in Horus~\cite{youssef2005horus}, and the combination of the Bayes fingerprint with a learning-based classifier will be evaluated on the same splits.
+	
+	\item \textbf{Battery power supply design:}
+	A battery-powered supply will be designed for
+	the ESP32 sensor nodes. The battery pack will
+	be attached to each node to allow operation
+	without a continuous connection to a fixed
+	USB power source. The design will consider
+	the operating voltage, current consumption,
+	battery capacity, and power requirements of
+	the ESP32 during Wi-Fi sniffing and MQTT
+	transmission. The power supply will also be
+	tested under continuous operation to examine
+	voltage stability and operating duration.
+	The battery type and capacity will be selected
+	based on the measured power consumption and
+	the required operating time.
+	
+	\item \textbf{Over-the-air firmware updates:}
+	Over-the-air (OTA) firmware updates will be
+	added so that node firmware can be updated
+	without removing the boards from their
+	installed positions. The update procedure
+	will be tested to verify that a node can
+	receive a new firmware version, restart,
+	and reconnect to the gateway after a
+	successful update.
+	
+	\item \textbf{Epoch timing:}
+	The current epoch uses a 700\,ms sniffing
+	window within a 1000\,ms cycle, with the
+	remaining time used for publishing. An
+	800/200\,ms split between sniffing and
+	publishing will be tested. The purpose is
+	to increase the time available for frame
+	collection while maintaining reliable
+	transmission of the collected data. Packet
+	reception, chunk loss, and synchronization
+	between nodes will be compared with the
+	current configuration.
+	
 \end{itemize}
+
+The battery power supply will be designed for
+the existing four-node configuration. The
+additional hardware requirements will mainly
+include battery packs, power management
+components, and mounting accessories. The
+expected equipment and costs are summarized
+in Table~\ref{tab:phase2-bom}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Expected battery and power-management components.}
+	\label{tab:phase2-bom}
+	\begin{tabular}{p{0.23\textwidth} p{0.35\textwidth} p{0.30\textwidth}}
+		\hline
+		\textbf{Item}
+		&
+		\textbf{Purpose}
+		&
+		\textbf{Quantity / Specification}
+		\\
+		\hline
+		
+		Flat Li-Po battery packs
+		&
+		Portable power supply for the existing ESP32 nodes.
+		&
+		4 units (one per node); 3.7\,V, approximately 1200\,mAh each.
+		\\
+		
+		Battery charging and protection circuits
+		&
+		Battery charging and protection against overcharge and over-discharge.
+		&
+		4 sets (one per battery).
+		\\
+		
+		Voltage regulation modules
+		&
+		Provide a stable supply voltage for the NodeMCU-32S boards.
+		&
+		4 modules (one per node).
+		\\
+		
+		Battery mounting accessories
+		&
+		Attach the battery securely to each sensor node.
+		&
+		4 sets (one per node).
+		\\
+		
+		\hline
+	\end{tabular}
+\end{table}
+
+Table~\ref{tab:phase2-bom} lists the expected
+additional components for the battery power
+supply. The final component selection and cost
+will be determined after the power requirements
+and battery design have been evaluated.
+
+
+
+% ============================================================
+% 6.5 EXAMINATION-ROOM EVALUATION, PRIVACY, AND RISK
+% ============================================================
+
+
+\section{Examination-Room Evaluation, Privacy, and Risk Management}
+
+The complete system will be evaluated under real
+examination conditions if the required permission
+and room access are obtained. The evaluation will
+examine localization accuracy, unknown-device
+identification, false alerts, and the operation of
+the battery-powered sensor nodes. If access to an
+examination room is not available, controlled
+scenarios will be used to verify the corresponding
+functions.
+
+Before each test, the node connections, battery
+condition, time synchronization, whitelist
+configuration, and gateway data collection will
+be verified. The fingerprint map of the selected
+room will also be checked before localization tests.
+During the test, the dashboard will provide
+localization results and alerts for sources that
+require further inspection. The invigilator will
+be responsible for checking the reported locations.
+An RF detection result alone will not be treated
+as confirmation of unauthorized activity.
+
+Privacy will also be considered during data
+collection. The following measures will be applied:
+
+\begin{itemize}
+	
+	\item \textbf{MAC address protection:}
+	The existing firmware replaces the transmitter
+	MAC address with a device token computed using
+	SHA-256 and a shared salt before publishing
+	observations. This mechanism will be retained
+	when the system is extended to multiple devices.
+	Access to the shared salt will be restricted
+	to authorized parts of the system. The gateway
+	and dashboard will use device tokens instead
+	of displaying raw MAC addresses.
+	
+	\item \textbf{Data minimization:}
+	Only information required for device grouping
+	and localization, such as device tokens,
+	node identifiers, timestamps, RSSI values,
+	channel information, and frame types, will
+	be retained for evaluation. Data that are not
+	required for these purposes will not be
+	included in long-term records.
+	
+	\item \textbf{Data access and retention:}
+	Access to measurement data will be limited
+	to authorized project members. The data
+	retention period and the procedure for
+	deleting test records will be agreed upon
+	with the supervisor and the relevant
+	examination authority before real examination
+	tests begin.
+	
+	\item \textbf{Examination coordination:}
+	Measurement sessions will be arranged with
+	the relevant examination staff. The installation
+	and operation of the nodes must not interfere
+	with normal examination activities. The
+	system will be operated only within the
+	conditions approved for each test session.
+	
+\end{itemize}
+
+Potential risks and their mitigation measures
+are summarized in Table~\ref{tab:phase2-risk}.
+The likelihood and impact of each risk are
+assessed qualitatively based on the current system
+and the planned changes in the second phase.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Potential risks and proposed mitigation measures.}
+	\label{tab:phase2-risk}
+	\small
+	\begin{tabular}{p{0.20\textwidth} p{0.10\textwidth} p{0.10\textwidth} p{0.42\textwidth}}
+		\hline
+		\textbf{Risk}
+		&
+		\textbf{Likelihood}
+		&
+		\textbf{Impact}
+		&
+		\textbf{Mitigation}
+		\\
+		\hline
+		
+		RSSI changes caused by environmental conditions
+		&
+		High
+		&
+		High
+		&
+		Collect data under different room conditions and evaluate differential RSSI and reference-map updating.
+		\\
+		
+		Incorrect grouping of randomized MAC addresses
+		&
+		Medium
+		&
+		High
+		&
+		Test multiple phone models and examine incorrect grouping and missed grouping cases.
+		\\
+		
+		Node packet loss, synchronization errors, or interrupted communication
+		&
+		Medium
+		&
+		High
+		&
+		Check existing packet drop counters, epoch quality records, and time synchronization. Verify communication when testing channel changes.
+		\\
+		
+		False unknown-device alerts
+		&
+		Medium
+		&
+		High
+		&
+		Verify whitelist handling using controlled scenarios and require invigilator inspection before further action.
+		\\
+		
+		Battery discharge or unstable power supply
+		&
+		Medium
+		&
+		High
+		&
+		Measure power consumption, select suitable battery capacity and voltage regulation, and test continuous operation before deployment.
+		\\
+		
+		OTA update failure
+		&
+		Medium
+		&
+		Medium
+		&
+		Test firmware updates under controlled conditions and retain a USB recovery method if an update fails.
+		\\
+		
+		Privacy and unauthorized access to measurement data
+		&
+		Low
+		&
+		High
+		&
+		Use pseudonymous device tokens, restrict access to the shared salt, and define data access and retention procedures.
+		\\
+		
+		Limited access to examination rooms
+		&
+		Medium
+		&
+		High
+		&
+		Arrange test sessions in advance and prepare controlled scenarios as an alternative.
+		\\
+		
+		\hline
+	\end{tabular}
+	\normalsize
+\end{table}
+
+As shown in Table~\ref{tab:phase2-risk}, the main
+risks are related to signal variation, device
+identification, communication reliability, false
+alerts, battery operation, firmware updates,
+data management, and access to examination rooms.
+The proposed mitigation measures will be applied
+during development and testing to reduce their
+effects on the final evaluation.
+
+\FloatBarrier
+
+% ============================================================
+% 6.6 PROJECT SCHEDULE AND MILESTONES
+% ============================================================
+
+
+\section{Project Schedule and Milestones}
+
+The implementation will be divided into several
+work packages. Each package will have a defined
+milestone so that the progress of the second phase
+can be evaluated using experimental results and
+completed system functions.
+
+Table~\ref{tab:phase2-timeline} presents the proposed
+work packages, their expected deliverables, and
+the planned implementation periods. The schedule
+is expressed in project weeks and may be adjusted
+according to room availability and the progress
+of each work package.
+
+\begin{table}[H]
+	\centering
+	\caption{Proposed Phase 2 work packages and milestones.}
+	\label{tab:phase2-timeline}
+	\begin{tabular}{p{0.19\textwidth} p{0.32\textwidth} p{0.27\textwidth} p{0.12\textwidth}}
+		\hline
+		\textbf{Work package}
+		&
+		\textbf{Main activities}
+		&
+		\textbf{Expected milestone}
+		&
+		\textbf{Period}
+		\\
+		\hline
+		
+		Data collection
+		&
+		Collect repeated datasets across rooms, days, and device conditions.
+		&
+		Expanded datasets with verified measurements.
+		&
+		Week 1--4
+		\\
+		
+		Localization improvement
+		&
+		Evaluate differential RSSI, reference-map updating, and probabilistic methods.
+		&
+		Comparison of localization methods using the same test conditions.
+		&
+		Week 4--8
+		\\
+		
+		Unknown-device detection
+		&
+		Develop the whitelist, device grouping, and detection procedures.
+		&
+		Functional verification using controlled device scenarios.
+		&
+		Week 4--9
+		\\
+		
+		System integration
+		&
+		Integrate battery power supplies, OTA updates, dashboard alerts, and live localization.
+		&
+		Integrated system operating with battery-powered sensor nodes.
+		&
+		Week 9--12
+		\\
+		
+		Final evaluation
+		&
+		Conduct controlled tests and authorized examination-room evaluation.
+		&
+		Final performance results and project report.
+		&
+		Week 13--15
+		\\
+		
+		\hline
+	\end{tabular}
+\end{table}
+
+The work packages will follow the priority order
+defined in Section~6.1. Data collection will provide
+the basis for the comparison of localization methods.
+Unknown-device detection will be developed alongside
+the localization experiments when possible.
+
+System integration will follow the completion of
+the main localization and detection functions.
+This stage will also include the integration of
+the battery power supply and OTA firmware updates
+into the existing sensor nodes.
+
+The final evaluation will examine localization
+accuracy, live operation, unknown-device
+identification, and the practical limitations of
+the system. The results will be used to assess
+the extent to which the objectives of the
+Capstone Project have been achieved.
+
