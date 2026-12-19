@@ -50,12 +50,13 @@ Unauthorized electronic devices, such as smartphones, have become a serious thre
 
 To address this problem, a team of students from Ho Chi Minh City University of Technology (HCMUT) has developed a system that supports invigilators in detecting such devices and estimating where they are in the examination room. The system uses four ESP32 sensor nodes placed at the corners of the room to capture Wi-Fi signals, a central gateway to collect and store the data, and a web dashboard to display the results. However, the current prototype follows one configured device, and the automatic detection of unknown devices still has to be developed.
 
-In this Computer Engineering Project, we focus on surveying indoor localization techniques and selecting the most suitable method for estimating the desk of a device. A Bayesian fingerprint method is used as the main approach and compared with an MLP classifier and a $k$-nearest-neighbour classifier on three datasets collected in two examination rooms with 25 desks. When the fingerprint map and the test data are taken from different days, the system ranks the correct desk first in about 28\,\% of the cases and among the three most probable desks in about 47\,\%, compared with 4\,\% and 12\,\% for a random guess; the learning-based methods are not clearly better. The Bayesian fingerprint has been integrated into the real-time mode of the gateway, which shows the three most probable desks with their probabilities, but it has not yet been tested live.
+In this Computer Engineering Project, we focus on surveying indoor localization techniques and selecting the most suitable method for estimating the desk of a device. A Bayesian fingerprint method is used as the main approach and compared with a multilayer perceptron (MLP) classifier and a $k$-nearest-neighbour classifier on three datasets collected in two examination rooms with 25 desks. When the fingerprint map and the test data are taken from different days, the system ranks the correct desk first in about 28\,\% of the cases and among the three most probable desks in about 47\,\%, compared with 4\,\% and 12\,\% for a random guess; the learning-based methods are not clearly better. The Bayesian fingerprint has been integrated into the real-time mode of the gateway, which shows the three most probable desks with their probabilities, and it was tried live in a short test at five desks.
 
 Building on this foundation, the Capstone Project will focus on detecting unknown devices automatically, displaying real-time alerts with the most suspicious desks for invigilators, and evaluating the system in real examination conditions to assess its accuracy and scalability.
 
 \chapter*{Table of Glossary}
 
+\begingroup\renewcommand{\arraystretch}{1.1}
 \begin{longtable}{@{}p{0.2\textwidth} p{0.75\textwidth}@{}}
   \textbf{ABS} & Acrylonitrile Butadiene Styrene \\
   \textbf{API} & Application Programming Interface \\
@@ -89,3 +90,4 @@ Building on this foundation, the Capstone Project will focus on detecting unknow
   \textbf{SVG} & Scalable Vector Graphics \\
   \textbf{UTC} & Coordinated Universal Time \\
 \end{longtable}
+\endgroup

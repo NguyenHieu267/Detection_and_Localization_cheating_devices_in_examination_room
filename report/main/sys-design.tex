@@ -71,7 +71,7 @@
 
 \subsection{Sniffer Node}
 
-Each node is a NodeMCU-ESP32 board (ESP32-S module, $48 \times 24\,\text{mm}$, or $54\,\text{mm}$ in length including the antenna) with a 2.4,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
+Each node is a NodeMCU-ESP32 board (ESP32-S module) with a 2.4\,GHz PCB antenna (\cref{fig:board}). The antenna at the top of the module must stay in open air, away from metal, and at the same distance from the wall at every node, because any difference changes the RSSI that the fingerprint map relies on.
 
 \begin{figure}[H]
   \centering
@@ -89,12 +89,12 @@ Each node is a NodeMCU-ESP32 board (ESP32-S module, $48 \times 24\,\text{mm}$, o
 
 \subsection{Wall Mounting}
 
-Taping the boards to the wall is not repeatable and lets the board tilt. Three mounting options based on M4 suction cups were compared: a foam pad, an acrylic plate and an acrylonitrile butadiene styrene (ABS) enclosure (\cref{fig:mounting,tab:mounting}).
+Taping the boards to the wall is not repeatable and lets the board tilt. Three mounting options based on M4 suction cups were compared: a foam pad, an acrylic plate and an acrylonitrile butadiene styrene (ABS) enclosure (\cref{tab:mounting}).
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.95\textwidth]{graphics/sys-design/mount_options.jpg}
-  \caption{Three mounting options: foam pad (1), acrylic plate (2) and ABS enclosure (3).}
+  \includegraphics[width=0.4\textwidth]{graphics/sys-design/node_mounted.jpg}
+  \caption{Sniffer node: the NodeMCU-ESP32 board on a transparent acrylic plate, which is held on the wall by two M4 suction cups. The antenna end of the board points up and the USB port points down.}
   \label{fig:mounting}
 \end{figure}
 
@@ -107,7 +107,7 @@ Taping the boards to the wall is not repeatable and lets the board tilt. Three m
     Criterion & 1 -- Foam pad & 2 -- Acrylic plate & 3 -- ABS box \\
     \midrule
     Holes & 4 $\times$ \O 4\,mm & 2 or 4 $\times$ \O 4\,mm & 2 $\times$ \O 4\,mm + slot \\
-    Effect on RSSI & Low & Lowest: open frame, antenna out & Low if antenna is out \\
+    Effect on RSSI & Low & Lowest: open frame & Low if antenna is out \\
     Appearance & Average & Neat, board visible & Finished product \\
     Durability & Low (foam squashes) & High (rigid) & Medium \\
     Cost / time & Low / fast & Low / fast & Medium / slow \\
@@ -115,7 +115,7 @@ Taping the boards to the wall is not repeatable and lets the board tilt. Three m
   \end{tabular}
 \end{table}
 
-Option~2 was chosen: an acrylic plate ($87 \times 61\,\text{mm}$) with the board mounted in the centre and the antenna extending above the top edge, keeping it clear of surrounding metallic objects and at a fixed $5\,\text{mm}$ clearance from the wall, identical at all four nodes.
+Option~2 was chosen: an acrylic plate with the board in the centre and its antenna end pointing up, away from metal and at a fixed distance from the wall, identical at all four nodes. \Cref{fig:mounting} shows a node mounted in this way.
 
 \section{Firmware Design}
 \label{sec:design-fw}
@@ -285,7 +285,7 @@ Chunks of the same \texttt{(session, epoch)} from the four nodes are put in one 
 
 \subsection{Target Selection}
 
-Localization and collection use only the target device. The gateway derives the target token from \texttt{TARGET\_DEVICE\_MAC} and the shared salt (or takes \texttt{TARGET\_DEVICE\_TOKEN} directly). If no target is configured, a source is used only when it is the only one in the epoch; with \texttt{LOCALIZE\_TARGET\_ONLY=false} every device is localized.
+Localization and collection use only the target device. The gateway derives the target token from \texttt{TARGET\_DEVICE\_MAC} and the shared salt (or takes \texttt{TARGET\_\allowbreak DEVICE\_\allowbreak TOKEN} directly). If no target is configured, a source is used only when it is the only one in the epoch; with \texttt{LOCALIZE\_TARGET\_ONLY=false} every device is localized.
 
 \section{Bayes Fingerprint Localization Design}
 \label{sec:design-bayes}

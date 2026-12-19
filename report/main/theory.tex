@@ -60,6 +60,8 @@ MQTT is a lightweight publish/subscribe protocol for constrained devices~\cite{o
 
 \section{Related Technologies and Tools}
 
+\Cref{tab:tech} lists the main technologies used in the project and their roles.
+
 \begin{table}[H]
   \centering
   \caption{Main technologies used in the project.}
@@ -187,7 +189,7 @@ The network is trained on the $N$ training windows, with true desks $y_n$, by mi
   \mathcal{L} = -\frac{1}{N} \sum_{n=1}^{N} \log p_{y_n}(\mathbf{x}_n) ,
   \label{eq:crossentropy}
 \end{equation}
-where $\mathbf{x}_n$ is the input of window $n$. The network used here has 4 inputs, one hidden layer of 32 neurons with the ReLU activation and 25 softmax outputs; it is trained with the Adam optimizer and a fixed random seed. Because the training set has only 81 windows (or 162 when two datasets are combined), a small network is used. In this project the MLP classifier is a secondary method, compared with the Bayes fingerprint on the same windows.
+where $\mathbf{x}_n$ is the input of window $n$. The network used here has 4 inputs, one hidden layer of 32 neurons with the ReLU activation and 25 softmax outputs; it is trained with the Adam optimizer and a fixed random seed. Because the training set has only 81 windows (162 when two datasets are combined, and 50 in the same-run test), a small network is used. In this project the MLP classifier is a secondary method, compared with the Bayes fingerprint on the same windows.
 
 \begin{figure}[H]
   \centering
@@ -223,6 +225,8 @@ Besides RSSI, other properties of the Wi-Fi signal can be used for indoor locali
 \end{itemize}
 
 \section{Related Research and Existing Solutions}
+
+\Cref{tab:related} summarizes the related work and what this project takes from it.
 
 \begin{table}[H]
   \centering
@@ -272,4 +276,4 @@ Based on this comparison, the Bayes fingerprint was chosen as the main method. U
 
 \section{Summary}
 
-This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits multilateration, and derived the Bayes fingerprint of \cref{eq:position} from RADAR, Myllymäki et al.\ and Horus, with a single parameter $\sigma$. The $k$NN and MLP classifiers and other RF techniques (FTM, AoA and CSI) were also presented, and the comparison in \cref{tab:methodcompare} explains why the Bayes fingerprint was selected as the main method and the classifiers as secondary methods. \Cref{chap:design} turns these ideas into a system design.
+This chapter showed that RSSI indoors follows the path-loss model only loosely, which limits multilateration, and derived the Bayes fingerprint of \cref{eq:posterior} from RADAR, Myllymäki et al.\ and Horus, with a single parameter $\sigma$. The $k$NN and MLP classifiers and other RF techniques (FTM, AoA and CSI) were also presented, and the comparison in \cref{tab:methodcompare} explains why the Bayes fingerprint was selected as the main method and the classifiers as secondary methods. \Cref{chap:design} turns these ideas into a system design.

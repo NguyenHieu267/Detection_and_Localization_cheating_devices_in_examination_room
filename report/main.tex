@@ -37,6 +37,9 @@
   numbers=left, numberstyle=\tiny\color{gray}, frame=single, rulecolor=\color{gray!50},
   keywordstyle=\color{blue!60!black}\bfseries, commentstyle=\color{green!40!black}\itshape,
   stringstyle=\color{red!50!black}, showstringspaces=false, upquote=true}
+% Link in a red frame, on its own line (the URL must fit on one line)
+\newcommand{\boxedurl}[1]{\begin{center}\setlength{\fboxrule}{1pt}\setlength{\fboxsep}{5pt}%
+  \fcolorbox{red}{white}{\small\url{#1}}\end{center}}
 \newcommand{\pending}[1]{\textcolor{red}{[TODO: #1]}}
 
 % Block-diagram style shared by all TikZ figures
@@ -142,7 +145,7 @@
 \reporttype{Computer Engineering Project}
 
 \title{
-  An RF Sensor Network for detection and Localization of Cheating Devices in Examination Rooms
+  Building a system for detecting and localizing illegally used electronic devices in exam rooms based on an RF sensor network
 }
 
 \semester{Semester 261 Academic year 2026--2027}

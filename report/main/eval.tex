@@ -72,6 +72,9 @@ The same-run split is an upper bound and is not the accuracy of the system. The 
 \section{Experimental Results}
 \label{sec:eval-results}
 
+A video of the short live test in room 303-C4 (\cref{sec:impl-test}) is available at the link below; the results in this section come from the three datasets.
+\boxedurl{https://drive.google.com/file/d/1hYf9hnLA99cxQJ-8tQn_P2hiNZcI7tYR/view}
+
 \subsection{Data Collection Quality}
 \label{sec:eval-frames}
 
@@ -131,7 +134,7 @@ The same-run split is an upper bound and is not the accuracy of the system. The 
 
 \subsection{Bayes Fingerprint on All Splits}
 
-\Cref{tab:bayesresults} gives the results of the Bayes fingerprint with $\sigma = 8$\,dB. On the same run it finds the correct desk in 92--100\,\% of the test windows and always has it in the top three. Between the two days in room 401 the top-1 rate falls to 27--28\,\% and the top-3 rate to 47--48\,\%, about seven and four times the random guess. Training on two datasets and testing on the third gives top-1 rates of 18.5--33.3\,\% and top-3 rates of 40.7--46.9\,\%, so adding a second day or the other room does not improve the cross-day result.
+\Cref{tab:bayesresults} gives the results of the Bayes fingerprint with $\sigma = 8$\,dB. On the same run it finds the correct desk in 92--100\,\% of the test windows and always has it in the top three. Between the two days in room 401 the top-1 rate falls to 27--28\,\% and the top-3 rate to 47--48\,\%, about seven and four times the random guess. Training on two datasets and testing on the third gives top-1 rates of 18.5--33.3\,\% and top-3 rates of 40.7--46.9\,\%, so adding a second day or the other room does not consistently improve the cross-day result.
 
 \begin{table}[H]
   \centering
@@ -201,7 +204,9 @@ The error distances need care. Even when the correct desk is found in every wind
   \label{fig:compare}
 \end{figure}
 
-On the same run, the MLP reaches 92--96\,\% top-1 and the $k$NN 92--100\,\%, both with 100\,\% top-3, which is similar to the Bayes fingerprint. In the error distance the comparison methods are better (\cref{fig:errorbands}, which counts the cross-day windows of both directions whose expected position is within a given distance of the true desk): they put almost all probability on one desk, so their expected position is a desk centre, while the Bayes estimate is pulled towards the centre of the room. Within 3\,m, all three methods place 69--76\,\% of the cross-day windows.
+On the same run, the MLP reaches 92--96\,\% top-1 and the $k$NN 92--100\,\%, both with 100\,\% top-3, which is similar to the Bayes fingerprint. Their mean error on this split is lower (0.25--0.89\,m against 1.75--2.06\,m), because they put almost all probability on one desk, so their expected position is close to a desk centre, while the Bayes estimate is pulled towards the centre of the room.
+
+Between days, no method is clearly better in the error distance. \Cref{fig:errorbands} counts the cross-day windows of both directions whose expected position is within a given distance of the true desk. The MLP and the $k$NN place more windows within 1\,m (27\,\% and 25\,\% against 7\,\%), and within 3\,m the three methods are similar (69--76\,\%). Within 4\,m the Bayes fingerprint is the best, with 91\,\% against 79\,\% for the MLP and 84\,\% for the $k$NN, so it makes fewer large errors.
 
 \begin{figure}[H]
   \centering
@@ -266,9 +271,9 @@ The change is already visible within one session. \Cref{fig:drift} compares two 
 
 \section{Discussion}
 
-The results show that the system localizes the phone much better than chance, but not yet at the level of a single desk. On another day, the true desk is the first of the list in about 28\,\% of the cases and in the top three in about 47\,\%. The requirement of a mean error below 1\,m (NFR-01) is not met: the cross-day mean error is 2.3--2.6\,m. The same formula and the same $\sigma$ were used in both rooms and on every split (NFR-02), but every room needs its own fingerprint map, and a map from another room or day did not help.
+The results show that the system localizes the phone much better than chance, but not yet at the level of a single desk. On another day, the true desk is the first of the list in about 28\,\% of the cases and in the top three in about 47\,\%. The requirement of a mean error below 1\,m (NFR-01) is not met: the cross-day mean error is 2.3--2.6\,m. The same formula and the same $\sigma$ were used in both rooms and on every split (NFR-02), but every room needs its own fingerprint map, and adding data from another room or day did not consistently help.
 
-For the invigilator, the top-three list is more useful than a single desk: it points to a part of the room that can be checked in person, and the percentages show how sure the system is. In the example of \cref{tab:example}, a probability of 19.2\,\% for the first desk honestly reflects that the neighbouring desks are almost as likely.
+For the invigilator, the top-three list is more useful than a single desk: it points to a part of the room that can be checked in person, and the percentages show how sure the system is. In the example of \cref{tab:example}, a probability of 19.2\,\% for the first desk shows that other desks are almost as likely.
 
 Four limits of the evaluation must be stated:
 
