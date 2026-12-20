@@ -1,0 +1,103 @@
+% ============================================================
+% APPENDIX A: DECLARATION OF RESPONSIBILITIES
+% Place this file at main/responsibilities.tex.
+% ============================================================
+
+\chapter{Declaration of Responsibilities}
+\label{app:responsibilities}
+
+This appendix summarizes the main responsibilities of the three
+members during the Computer Engineering Project. The tasks were
+carried out through coordination among the members. The allocation
+below identifies each member's main area of responsibility and does
+not exclude contributions to other parts of the project.
+
+\section{Individual Responsibilities}
+
+\subsection*{Nguyễn Hiếu -- 2352327}
+
+\begin{itemize}
+    \item \textbf{Sensor-node hardware:} Prepared and arranged the four
+    ESP32 sensor nodes used in the system, including their basic
+    hardware configuration and installation for data collection.
+
+    \item \textbf{Sensor-node firmware:} Worked on the firmware functions
+    related to node start-up and configuration, passive Wi-Fi frame
+    capture, RSSI acquisition, time information, epoch operation, and
+    the transmission of observations to the gateway through MQTT.
+
+    \item \textbf{Node-level verification:} Checked sensor-node
+    operation and verified that the nodes could capture and transmit
+    observations during system integration.
+\end{itemize}
+
+\subsection*{Võ Minh Quân -- 2353022}
+
+\begin{itemize}
+    \item \textbf{Gateway communication:} Worked on the gateway
+    functions that received MQTT messages from the sensor nodes,
+    validated incoming data, checked node readiness, and reconstructed
+    observations for each epoch.
+
+    \item \textbf{Data collection and storage:} Developed the
+    collection-mode workflow and run-management functions, and
+    implemented the storage of raw frame observations and related
+    records in the required data files.
+
+    \item \textbf{Dashboard and interface:} Worked on the gateway
+    interfaces and dashboard functions used to present collection
+    status and real-time localization results, including the related
+    REST and WebSocket communication.
+\end{itemize}
+
+\subsection*{Phan Nguyên Tiến Đạt -- 2352241}
+
+\begin{itemize}
+    \item \textbf{Technical research:} Studied and compared indoor RF
+    localization methods relevant to the project, and prepared the
+    technical basis for selecting the localization approach.
+
+    \item \textbf{Localization model:} Designed and implemented the
+    Bayes fingerprint method, including room descriptions, desk
+    coordinates, fingerprint-map processing, probability calculation,
+    and the generation of ranked desk estimates.
+
+    \item \textbf{Data analysis and evaluation:} Worked on the offline
+    processing and evaluation of the collected datasets, including
+    comparison with the MLP and k-nearest-neighbour methods, calculation
+    of localization metrics, and analysis of cross-day results.
+
+    \item \textbf{Technical report:} Prepared and consolidated the
+    localization methodology, experimental analysis, and related
+    technical descriptions in the project report.
+\end{itemize}
+
+\section{Joint Responsibilities}
+
+The following tasks involved coordination and contributions from all
+three members:
+
+\begin{itemize}
+    \item \textbf{System planning:} Discussed the project requirements,
+    overall system architecture, and integration of the sensor nodes,
+    gateway, localization method, and dashboard.
+
+    \item \textbf{Experimental work:} Prepared the measurement
+    procedures, collected labelled RSSI data in the selected rooms,
+    and checked the correspondence between measurement records and
+    reference desk positions.
+
+    \item \textbf{System integration and testing:} Tested the data flow
+    from the sensor nodes to the gateway and dashboard, examined
+    system operation, and discussed issues identified during the
+    experiments.
+
+    \item \textbf{Review of project results:} Reviewed the experimental
+    results, conclusions, and final report to check that the documented
+    work reflected the project activities.
+\end{itemize}
+
+The responsibility allocation records the main work areas of each
+member. All members are responsible for understanding the overall
+system and confirming that the tasks and results described in this
+report are represented accurately.

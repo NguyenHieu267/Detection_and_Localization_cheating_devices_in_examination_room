@@ -21,15 +21,15 @@ Based on these limitations (Chapter~5), the
 defined in Chapter~1: accurate localization across
 examination rooms and the detection of real unknown
 electronic devices. The existing real-time localization
-mode will also be evaluated under live conditions to
-verify its accuracy when connected to the physical
-sensor nodes.
+mode will also be evaluated under controlled classroom
+conditions to verify its accuracy when connected to
+the physical sensor nodes.
 
 The plan is divided into six parts: performance targets
 and improvement priorities, data collection and
 localization tests, unknown-device detection, system
-improvements, examination-room evaluation, and the
-project schedule.
+improvements, controlled classroom evaluation, and
+the project schedule.
 
 
 % ============================================================
@@ -43,9 +43,15 @@ accuracy when the fingerprint map and the test
 measurements are collected on different days. In the
 Phase 1 cross-day evaluation of room 401, the Bayes
 fingerprint achieved a top-1 rate of 27--28\,\% and
-a top-3 rate of 47--48\,\%. These results will be used
-as the baseline for evaluating localization improvements
-in the second phase.
+a top-3 rate of 47--48\,\%. With the selected
+configuration ($\sigma = 8\,\mathrm{dB}$), the mean
+error distances were 2.34\,m and 2.55\,m in the two
+test directions, respectively, with 81 test windows
+per direction. These results will be used as the
+baseline for evaluating localization improvements
+in the second phase. The mean error distances do
+not meet the project requirement of a mean error
+below 1\,m (NFR-01).
 
 Unknown-device detection and false alerts were not
 evaluated in the first phase because the nodes followed
@@ -96,6 +102,14 @@ for the second phase.
 		Improve over the Phase 1 baseline.
 		\\
 		
+		Cross-day mean error distance
+		&
+		2.34\,m / 2.55\,m
+		&
+		Evaluate methods to reduce the mean error distance
+		toward the NFR-01 requirement of less than 1\,m.
+		\\
+		
 		Unknown-device identification
 		&
 		Not implemented
@@ -144,22 +158,24 @@ The improvements will follow four priorities:
 
 \begin{enumerate}
 	
-	\item \textbf{Data diversity and differential RSSI:}
-	More measurement conditions will be collected.
+	\item \textbf{Repeated measurements and data diversity:}
+	More measurements will be collected across different
+	days, room conditions, phone models, and phone
+	positions. Repeated measurements will help determine
+	whether the observed localization errors are caused
+	by changes between sessions or by differences between
+	device positions.
+	
+	\item \textbf{Differential RSSI:}
 	Node-relative RSSI values will be evaluated to
 	examine whether they reduce the effect of common
 	changes in phone transmit power between sessions.
-	
-	\item \textbf{Node layout:}
-	Layouts with six to eight nodes will be compared
-	with the current four-corner layout, subject to
-	hardware availability. The purpose is to determine
-	whether additional nodes improve the separation
-	between neighbouring desks.
+	The results will be compared with those obtained
+	from absolute RSSI values using the same test data.
 	
 	\item \textbf{Reference-map updating:}
 	A limited number of reference measurements
-	collected shortly before an examination will
+	collected shortly before a test session will
 	be used to update the fingerprint map. This
 	approach will be evaluated to determine whether
 	it reduces the effect of day-to-day signal changes.
@@ -199,20 +215,23 @@ The measurements were collected in empty rooms
 using one Oppo A58 smartphone as a Wi-Fi hotspot.
 The phone was placed at the centre of each desk.
 Figure~4.7 shows that the RSSI fingerprint of the
-same desk in room 401 changed by 6.5\,dBm (BmRMS)
+same desk in room 401 changed by 6.5\,dB (BmRMS)
 between two days, while the difference between
-neighbouring desks was approximately 7.6\,dBm.
+neighbouring desks was approximately 7.6\,dB.
 These values indicate that day-to-day signal changes
 may affect the distinction between neighbouring
 desks.
 
-The following measurement scenarios will be used
-to examine this problem.
+The existing four-node layout will be retained during
+these experiments so that the localization methods
+can be compared without changing the receiver
+configuration. The following measurement scenarios
+will be used to examine this problem.
 
 \begin{itemize}
 	
 	\item \textbf{Repeated measurements and randomized order:}
-	Several examination rooms with dimensions close
+	Several classrooms with dimensions close
 	to $9 \times 9\,\text{m}$ will be measured. Each
 	room will be measured in at least three sessions
 	on different days, with at least two 30\,s runs
@@ -258,23 +277,9 @@ to examine this problem.
 	changes in phone transmit power. The second
 	approach updates the fingerprint map using a
 	limited number of reference runs measured
-	shortly before an examination. Both approaches
+	shortly before a test session. Both approaches
 	will be compared with the original fingerprint
 	map using the same test data.
-	
-	\item \textbf{Node layout comparison:}
-	The current system uses four nodes installed at
-	the room corners. In the evaluated datasets,
-	only 16--19 of the 25 desks have the nearest
-	node receiving the strongest signal. Additional
-	layouts with six to eight nodes will be examined,
-	with the additional nodes placed along the walls.
-	The layouts will be compared using the same
-	reference positions and test conditions to
-	determine whether additional nodes improve
-	the separation between neighbouring desks.
-	This comparison will be conducted when the
-	required hardware is available.
 	
 	\item \textbf{Live localization evaluation:}
 	The Bayes fingerprint has already been integrated
@@ -289,7 +294,7 @@ to examine this problem.
 	valid measurement of live localization accuracy.
 	
 	In the second phase, live tests will be conducted
-	at all desks of a selected examination room using
+	at all desks of a selected classroom using
 	a fingerprint map collected in the same room
 	during an earlier session. The phone will be
 	placed at known desk positions, and the
@@ -336,85 +341,134 @@ available.
 
 \begin{itemize}
 	
-	\item \textbf{Whitelist of legitimate sources:}
-	A whitelist will be maintained for legitimate
-	transmitters in the examination room, including
-	access points, invigilators' devices, and sensor
-	nodes. Sources that are not included in this list
-	will be treated as candidate unknown devices.
-	A candidate source will be passed to the
-	localization module when it is received by at
-	least three nodes during several consecutive
-	epochs. This condition will help reduce detections
-	caused by isolated frames or temporary signal
-	reception. The final observation conditions
+	\item \textbf{Whitelist of authorized sources:}
+	A whitelist will be maintained for transmitters
+	that are permitted in each test session, including
+	the access point, the sensor nodes, and any phones
+	designated as authorized for that scenario. Other
+	test phones will be excluded from the whitelist in
+	scenarios that examine unknown-device identification.
+	Sources that are not included in the list will be
+	treated as candidate unknown devices. A candidate source will
+	be passed to the localization module when it is
+	received by at least three nodes during several
+	consecutive epochs. This condition will help reduce
+	detections caused by isolated frames or temporary
+	signal reception. The final observation conditions
 	will be selected during implementation.
 	
 	\item \textbf{Randomized MAC address handling:}
-	A phone that is not connected to a Wi-Fi network
-	may transmit probe requests using a randomized
-	MAC address. The address may change over time,
-	causing one physical device to appear as several
-	different sources. Methods for grouping related
-	frames will therefore be studied. Candidate
-	features include the information elements of
-	probe requests, frame transmission timing, and
-	RSSI patterns across nodes. The grouping results
-	will be examined to determine whether frames
-	from the same device can be associated without
-	incorrectly combining different devices. The
-	system will not assume that every randomized
-	address can be linked to a permanent device
-	identity.
+	The initial test condition will use a phone with
+	Wi-Fi enabled but not connected to a Wi-Fi network.
+	This condition is based on the initial observation
+	that the source MAC address may change in this
+	state. Probe-request frames will be collected to
+	determine whether the address remains unchanged
+	or changes during the measurement period. The test
+	will record whether and when a change occurs; no
+	attempt will be made to force an address change. The same
+	procedure will be repeated for the available Android
+	and iOS phone models. A separate exploratory test
+	will be conducted with each phone connected to a
+	controlled access point. The address behaviour in
+	this condition will be recorded without assuming
+	that it is the same as the behaviour observed when
+	the phone is not connected to a network. If no
+	address changes are observed for a phone model,
+	the test will document the observed behaviour and
+	will not report a grouping result for that model.
+	
+	If a source address changes during a test, candidate
+	methods for associating related frames will be
+	examined. These may include selected information
+	elements in probe requests, frame transmission
+	timing, and RSSI patterns received by the four nodes.
+	The tests will first determine which of these
+	features are available in the captured frames and
+	whether they remain sufficiently consistent for
+	comparison. The grouping method will also be tested
+	with different phones operating in the same area
+	to examine incorrect grouping between separate
+	devices. The system will not assume that every
+	randomized address can be linked to a permanent
+	device identity. The feasibility of extracting
+	selected frame features at each node before the
+	MAC address is replaced by a device token will
+	also be examined. The grouping
+	process will use these selected features and will
+	not require raw MAC addresses in long-term records.
 	
 	\item \textbf{Multi-channel monitoring:}
-	The feasibility of coordinated channel monitoring
-	will be examined. The nodes currently use their
-	Wi-Fi interfaces to communicate with the access
-	point and MQTT broker. Changing channels may
-	interrupt this connection and affect the delivery
-	of observations. Therefore, a shared channel
-	schedule will only be considered if the nodes
-	can maintain communication and synchronized
-	observations during the tests. Packet reception
-	and data continuity will be examined before
-	this approach is included in the final system.
+	The feasibility of monitoring more than one
+	2.4\,GHz Wi-Fi channel will be examined as a
+	separate controlled test. The current nodes use
+	their Wi-Fi interfaces to communicate with the
+	access point and MQTT broker. Therefore, changing
+	the channel during data collection may interrupt
+	this connection. The first stage will use one node to switch
+	across selected channels during short
+	measurement windows, store observations locally,
+	and return to the access point channel to publish
+	the data. This test will identify the channels on
+	which the selected phones transmit frames. If the
+	node can reconnect and deliver the stored data,
+	a second stage will examine a synchronized channel
+	schedule for all four nodes. Each node will store
+	observations during channel changes and publish
+	them after returning to the access point channel.
+	Packet reception, MQTT reconnection, epoch
+	alignment, and data continuity will be compared
+	with the fixed-channel configuration. Multi-channel
+	monitoring will only be considered for the final
+	system if the tests show that communication can
+	be maintained without unacceptable data loss.
+	Otherwise, the system will retain fixed-channel
+	monitoring.
 	
-	\item \textbf{Real phone behaviour:}
-	Several Android and iOS phone models will be
-	tested as Wi-Fi clients rather than only as
-	hotspots. Measurements will include normal
-	usage conditions with the screen on and off.
-	The number of received frames per second and
-	the intervals between transmissions will be
-	recorded. These observations will be used to
-	determine whether normal phone traffic provides
-	enough information for localization using the
-	current one-second epoch.
+	\item \textbf{Phone models and concurrent transmitters:}
+	At least one Android phone and one iPhone will
+	be included in the controlled measurements. Each
+	phone will first be tested separately to record
+	its frame reception rate and RSSI observations.
+	The phones will then be operated during the same
+	measurement period to examine whether the four
+	nodes can receive and distinguish frames from
+	multiple transmitters. If more phones are available,
+	additional devices will be included. Tests will
+	record the number of frames received by each node,
+	the number of available observations in each
+	one-second epoch, and any missed or incorrectly
+	grouped sources. The test will also compare the
+	phones with Wi-Fi enabled but not connected to a
+	network and, where applicable, phones connected
+	to the controlled access point. The actual
+	transmission times will be observed rather than
+	assuming that all phones transmit at the same
+	instant.
 	
 	\item \textbf{Functional verification:}
 	Controlled test scenarios will be prepared with
-	known legitimate and unknown transmitters in
-	the examination room. The tests will verify
-	whether sources outside the whitelist are
-	identified as candidate unknown devices and
-	whether legitimate sources registered in the
-	whitelist are handled correctly. The observed
-	detections, missed sources, and incorrect alerts
-	will be documented for each scenario. The
-	evaluation will focus on functional behaviour
-	rather than claiming general detection and
-	false-positive rates from a limited test set.
+	known authorized and candidate unknown transmitters
+	in the selected classroom or test room. The tests
+	will verify whether sources outside the whitelist
+	are identified as candidate unknown devices and
+	whether authorized sources are handled correctly.
+	The observed detections, missed sources, incorrect
+	grouping cases, and incorrect alerts will be
+	documented for each scenario. The evaluation will
+	focus on functional behaviour rather than claiming
+	general detection and false-positive rates from
+	a limited test set.
 	
 	\item \textbf{Real-time alerts:}
 	The dashboard will provide an alert when a
-	candidate unknown device is detected. The
-	three desks with the highest localization
-	probabilities will be presented to help the
-	invigilator decide where to inspect. The
-	localization result will be treated as an
-	indication for further inspection rather than
-	direct evidence of unauthorized activity.
+	candidate unknown device is detected. The three
+	desks with the highest localization probabilities
+	will be presented to help the person conducting
+	the test inspect the reported locations. The
+	localization result will be treated as an indication
+	for further inspection rather than direct evidence
+	of unauthorized activity.
 	
 \end{itemize}
 
@@ -448,7 +502,13 @@ timing of the data acquisition process.
 	voltage stability and operating duration.
 	The battery type and capacity will be selected
 	based on the measured power consumption and
-	the required operating time.
+	the required operating time. The charging arrangement
+	will also be designed, including the charging
+	connector, protection circuit, and whether the
+	battery will be charged while attached to the node
+	or removed for charging. These details will be
+	confirmed after the battery and power-management
+	components have been selected.
 	
 	\item \textbf{Over-the-air firmware updates:}
 	Over-the-air (OTA) firmware updates will be
@@ -478,10 +538,21 @@ timing of the data acquisition process.
 The battery power supply will be designed for
 the existing four-node configuration. The
 additional hardware requirements will mainly
-include battery packs, power management
-components, and mounting accessories. The
-expected equipment and costs are summarized
-in Table~\ref{tab:phase2-bom}.
+include battery packs, charging and protection
+circuits, voltage regulation modules, and mounting
+accessories. The expected components are summarized
+in Table~\ref{tab:phase2-bom}. A preliminary price
+estimate for one battery pack is approximately
+60,000~VND. For four nodes, the estimated battery
+cost is approximately 240,000~VND. This estimate
+refers to the battery packs only; the costs of the
+charging circuits, protection components, voltage
+regulation modules, connectors, and mounting
+accessories have not yet been determined. Android
+and iOS phones required for the tests will be obtained
+from available or borrowed devices with the owners'
+agreement. No phone purchase cost is included in this
+preliminary estimate.
 
 \begin{table}[htbp]
 	\centering
@@ -501,7 +572,7 @@ in Table~\ref{tab:phase2-bom}.
 		&
 		Portable power supply for the existing ESP32 nodes.
 		&
-		4 units (one per node); 3.7\,V, approximately 1200\,mAh each.
+		4 units (one per node); preliminary specification: 3.7\,V, approximately 1200\,mAh each.
 		\\
 		
 		Battery charging and protection circuits
@@ -530,41 +601,51 @@ in Table~\ref{tab:phase2-bom}.
 \end{table}
 
 Table~\ref{tab:phase2-bom} lists the expected
-additional components for the battery power
-supply. The final component selection and cost
-will be determined after the power requirements
-and battery design have been evaluated.
+components for the battery power supply. The
+battery price is a preliminary estimate supplied
+for planning purposes. The final component
+selection and total cost will be determined after
+the power requirements and charging design have
+been evaluated.
 
 
 
 % ============================================================
-% 6.5 EXAMINATION-ROOM EVALUATION, PRIVACY, AND RISK
+% 6.5 CLASSROOM EVALUATION, PRIVACY, AND RISK
 % ============================================================
 
 
-\section{Examination-Room Evaluation, Privacy, and Risk Management}
+\section{Classroom Evaluation, Privacy, and Risk Management}
 
-The complete system will be evaluated under real
-examination conditions if the required permission
-and room access are obtained. The evaluation will
-examine localization accuracy, unknown-device
-identification, false alerts, and the operation of
-the battery-powered sensor nodes. If access to an
-examination room is not available, controlled
-scenarios will be used to verify the corresponding
-functions.
+The system will not be tested during an actual
+examination. Evaluation will instead be conducted
+in classrooms during agreed test periods or in
+rooms borrowed for project experiments. For tests
+held in an active classroom, permission will be
+obtained from the relevant lecturer or person
+responsible for the class. The class will be
+informed in advance, and the measurements will
+be arranged so that teaching activities are not
+interrupted. As an alternative, the project
+members may organize a separate test session in
+a borrowed room after receiving permission from
+the person responsible for that room. Phones used
+for the measurements will be included only with
+the agreement of their owners.
 
-Before each test, the node connections, battery
-condition, time synchronization, whitelist
+Before each test, the room layout and reference
+positions will be recorded. The four sensor nodes,
+battery condition, time synchronization, whitelist
 configuration, and gateway data collection will
-be verified. The fingerprint map of the selected
-room will also be checked before localization tests.
-During the test, the dashboard will provide
-localization results and alerts for sources that
-require further inspection. The invigilator will
-be responsible for checking the reported locations.
-An RF detection result alone will not be treated
-as confirmation of unauthorized activity.
+be verified. For localization tests, the fingerprint
+map will be collected in the same room during an
+earlier session. During each test, the dashboard
+will provide localization results and alerts for
+sources that require further inspection. The test
+operator will compare the reported locations with
+the known positions of the test phones. An RF
+detection result alone will not be treated as
+confirmation of unauthorized activity.
 
 Privacy will also be considered during data
 collection. The following measures will be applied:
@@ -584,27 +665,28 @@ collection. The following measures will be applied:
 	
 	\item \textbf{Data minimization:}
 	Only information required for device grouping
-	and localization, such as device tokens,
-	node identifiers, timestamps, RSSI values,
-	channel information, and frame types, will
-	be retained for evaluation. Data that are not
-	required for these purposes will not be
-	included in long-term records.
+	and localization, such as device tokens, node
+	identifiers, timestamps, RSSI values, channel
+	information, frame types, and selected probe-request
+	features, will be retained for evaluation. Complete
+	frame contents and raw MAC addresses will not be
+	stored in long-term records.
 	
 	\item \textbf{Data access and retention:}
 	Access to measurement data will be limited
 	to authorized project members. The data
 	retention period and the procedure for
 	deleting test records will be agreed upon
-	with the supervisor and the relevant
-	examination authority before real examination
-	tests begin.
+	with the supervisor and the person responsible
+	for the classroom or borrowed room before
+	data collection begins.
 	
-	\item \textbf{Examination coordination:}
+	\item \textbf{Classroom coordination:}
 	Measurement sessions will be arranged with
-	the relevant examination staff. The installation
-	and operation of the nodes must not interfere
-	with normal examination activities. The
+	the relevant lecturer or the person responsible
+	for the room. The installation and operation
+	of the nodes must not interfere with teaching
+	activities or the normal use of the room. The
 	system will be operated only within the
 	conditions approved for each test session.
 	
@@ -666,7 +748,7 @@ and the planned changes in the second phase.
 		&
 		High
 		&
-		Verify whitelist handling using controlled scenarios and require invigilator inspection before further action.
+		Verify whitelist handling using controlled scenarios and require inspection by the test operator before recording a source as unauthorized.
 		\\
 		
 		Battery discharge or unstable power supply
@@ -696,13 +778,13 @@ and the planned changes in the second phase.
 		Use pseudonymous device tokens, restrict access to the shared salt, and define data access and retention procedures.
 		\\
 		
-		Limited access to examination rooms
+		Limited access to classrooms or test rooms
 		&
 		Medium
 		&
 		High
 		&
-		Arrange test sessions in advance and prepare controlled scenarios as an alternative.
+		Arrange classroom access or room borrowing in advance and prepare a separate controlled session if access is unavailable.
 		\\
 		
 		\hline
@@ -714,10 +796,10 @@ As shown in Table~\ref{tab:phase2-risk}, the main
 risks are related to signal variation, device
 identification, communication reliability, false
 alerts, battery operation, firmware updates,
-data management, and access to examination rooms.
+data management, and access to classrooms or test rooms.
 The proposed mitigation measures will be applied
-during development and testing to reduce their
-effects on the final evaluation.
+during development and classroom testing to reduce
+their effects on the final evaluation.
 
 \FloatBarrier
 
@@ -759,7 +841,7 @@ of each work package.
 		
 		Data collection
 		&
-		Collect repeated datasets across rooms, days, and device conditions.
+		Collect repeated datasets across rooms, days, phone models, and device conditions.
 		&
 		Expanded datasets with verified measurements.
 		&
@@ -777,16 +859,16 @@ of each work package.
 		
 		Unknown-device detection
 		&
-		Develop the whitelist, device grouping, and detection procedures.
+		Develop the whitelist and test randomized MAC behaviour, concurrent phones, multi-channel feasibility, and device detection.
 		&
-		Functional verification using controlled device scenarios.
+		Verified whitelist and test results for Android/iOS phones, concurrent transmitters, and channel-monitoring feasibility.
 		&
 		Week 4--9
 		\\
 		
 		System integration
 		&
-		Integrate battery power supplies, OTA updates, dashboard alerts, and live localization.
+		Integrate battery and charging circuits, OTA updates, dashboard alerts, and live localization.
 		&
 		Integrated system operating with battery-powered sensor nodes.
 		&
@@ -795,7 +877,7 @@ of each work package.
 		
 		Final evaluation
 		&
-		Conduct controlled tests and authorized examination-room evaluation.
+		Conduct controlled tests in an approved classroom or borrowed room.
 		&
 		Final performance results and project report.
 		&
@@ -821,7 +903,8 @@ into the existing sensor nodes.
 The final evaluation will examine localization
 accuracy, live operation, unknown-device
 identification, and the practical limitations of
-the system. The results will be used to assess
+the system under controlled classroom conditions.
+The results will be used to assess
 the extent to which the objectives of the
 Capstone Project have been achieved.
 
